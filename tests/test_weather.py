@@ -18,18 +18,18 @@ MARATHON = fitness.DISTANCES["Marathon"]
 
 
 class SlowdownTests(unittest.TestCase):
-    def test_no_adjustment_from_45_to_75(self):
-        for temp in (None, 45, 50, 55, 65, 70, 75):
+    def test_no_adjustment_from_50_to_75(self):
+        for temp in (None, 50, 55, 65, 70, 75):
             self.assertEqual(wa.slowdown(temp), 0.0)
             self.assertEqual(wa.adjust_seconds(3600, temp), 3600)
 
-    def test_cold_below_45_gives_a_small_adjustment_that_grows(self):
-        self.assertGreater(wa.slowdown(44), 0.0)
-        self.assertLess(wa.slowdown(44.5), 0.001)         # no jump at 45
+    def test_cold_below_50_gives_a_small_adjustment_that_grows(self):
+        self.assertGreater(wa.slowdown(49), 0.0)
+        self.assertLess(wa.slowdown(49.5), 0.001)         # no jump at 50
         self.assertAlmostEqual(wa.slowdown(30), 0.005)
         self.assertAlmostEqual(wa.slowdown(20), 0.015)
         self.assertEqual(wa.slowdown(-15), 0.03)          # capped
-        values = [wa.slowdown(t) for t in range(45, -1, -5)]
+        values = [wa.slowdown(t) for t in range(50, -1, -5)]
         self.assertEqual(values, sorted(values))
         self.assertLess(wa.slowdown(20), wa.slowdown(80))
 
@@ -82,7 +82,8 @@ class SlowdownTests(unittest.TestCase):
         self.assertEqual(wa.weather_word(90), "hot")
         self.assertEqual(wa.weather_word(20), "cold")
         self.assertEqual(wa.weather_word(75), "")
-        self.assertEqual(wa.weather_word(45), "")
+        self.assertEqual(wa.weather_word(50), "")
+        self.assertEqual(wa.weather_word(49), "cold")
 
     def test_heat_raises_heart_rate_from_65_up(self):
         self.assertTrue(wa.is_hot(65))
