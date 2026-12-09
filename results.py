@@ -23,7 +23,7 @@ RACE_RUN_LABEL = "Race (logged run)"
 
 def _weather_adjusted(row):
     """
-    A race result run in weather hotter than 75 F or colder than 45 F counts as the time it
+    A race result run in weather hotter than 75 F or colder than 50 F counts as the time it
     would have been in ideal conditions (see weather_adjust.py). The row
     keeps what really happened in "actual_seconds" and "temp_f" so screens
     can say so; "time_seconds" (what fitness is worked out from) is the
@@ -56,7 +56,7 @@ def time_phrase(row):
 
 def real_results(db_path=db.DB_PATH):
     """Only actual race results: Best Times rows plus logged race runs.
-    Times are adjusted for weather hotter than 75 F or colder than 45 F when a temperature was
+    Times are adjusted for weather hotter than 75 F or colder than 50 F when a temperature was
     given (see _weather_adjusted)."""
     rows = list(db.get_best_times(db_path))
     for log in db.get_run_logs(db_path=db_path):

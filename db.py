@@ -277,7 +277,7 @@ ADDED_COLUMNS = {
     "fueling_logs": {"carbs_per_gel_g": "REAL", "drink_carbs_g": "REAL",
                      "product": "TEXT", "change_note": "TEXT"},
     # Air temperature (degrees F) when the run or race happened; optional.
-    # weather_adjust.py uses it so days hotter than 75 F or colder than 45 F don't lower fitness.
+    # weather_adjust.py uses it so days hotter than 75 F or colder than 50 F don't lower fitness.
     # strava_id: set when the Strava sync added the run (a hint, never required).
     # start_lat/start_lng/start_local: where and when (local clock) a Strava run
     # started, kept so its temperature can be looked up (weather_lookup.py).

@@ -24,7 +24,7 @@ carefully:
     more tempo runs are enough to start.
   * Results are rounded to the nearest half point so small changes day to
     day don't keep rewriting your plan.
-  * If you gave a run's temperature and it was hotter than 75 F or colder than 45 F, the run
+  * If you gave a run's temperature and it was hotter than 75 F or colder than 50 F, the run
     counts at the pace it would have been in ideal conditions
     (weather_adjust.py), so a hot day doesn't read as lost fitness. Runs
     with no temperature are used exactly as logged.
@@ -176,7 +176,7 @@ def adjusted_results(real_results, run_logs, today=None):
 def easy_check(run_logs, today, race_vdot):
     """
     Compare your average easy/long pace over the window with the easy range
-    your fitness suggests (runs in weather hotter than 75 F or colder than 45 F count at their
+    your fitness suggests (runs in weather hotter than 75 F or colder than 50 F count at their
     ideal-conditions pace). Returns None (not enough runs or no fitness) or
     {"pace", "verdict": "fast"|"in_range"|"slow", "low", "high", "runs"}.
     """

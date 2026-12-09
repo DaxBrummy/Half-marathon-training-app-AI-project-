@@ -82,7 +82,7 @@ Run the tests with:
   easier week) and records it on the Plan Changes page with what and why. The
   Dashboard tells you when it has changed; **Revert** on that page puts the
   plan back exactly as it was (and the change is not made again). Only the
-  latest 20 changes can be reverted. Temperature: runs from 45 F to 75 F are
+  latest 20 changes can be reverted. Temperature: runs from 50 F to 75 F are
   never adjusted.
 
 ## Backups

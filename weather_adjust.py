@@ -18,11 +18,11 @@ slower at 80 F, 12% at 85 F, and up to 20% in extreme heat. The table below
 (HEAT_POINTS) follows those numbers, rounded to the cautious side so the app
 never gives you more credit than the evidence supports.
 
-NO ADJUSTMENT FROM 45 F TO 75 F. Your treadmill sits at about 75 F indoors,
-so every run between 45 F and 75 F (indoors, or a mild day outside) is taken
+NO ADJUSTMENT FROM 50 F TO 75 F. Your treadmill sits at about 75 F indoors,
+so every run between 50 F and 75 F (indoors, or a mild day outside) is taken
 at face value. Above 75 F the adjustment climbs from zero (so there is no
 sudden jump at 76 F) to the table's 8% at 80 F and follows the table from
-there. Below 45 F it climbs from zero the same way, but much more gently:
+there. Below 50 F it climbs from zero the same way, but much more gently:
 cold costs far less than heat (about 0.5% at 30 F, 1.5% at 20 F, at most 3%).
 
 What this does NOT include: humidity, sun, wind, hills or altitude. Humid
@@ -129,7 +129,7 @@ def temp_text(temp_f):
 
 
 def weather_word(temp_f):
-    """'hot', 'cold' or '' (nothing is adjusted from 45 F to 75 F, or when
+    """'hot', 'cold' or '' (nothing is adjusted from 50 F to 75 F, or when
     the temperature is unknown)."""
     if temp_f is None:
         return ""
