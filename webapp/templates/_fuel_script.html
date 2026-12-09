@@ -1,0 +1,40 @@
+<script>
+/* Shows carbs per hour and gel spacing while you type. Only a convenience:
+   the server checks and calculates everything again when you save. */
+(function () {
+  var out = document.getElementById("fuel-preview");
+  var runBox = document.getElementById("run");          // the run drop-down
+  var fixed = document.getElementById("run-seconds");   // edit page: fixed run
+  if (!out) return;
+  function val(id) { return document.getElementById(id).value.trim(); }
+  function seconds() {
+    if (fixed) return Number(fixed.value);
+    if (!runBox || !runBox.value) return NaN;
+    return Number(runBox.options[runBox.selectedIndex].getAttribute("data-seconds"));
+  }
+  function update() {
+    var secs = seconds();
+    var gels = val("gels") === "" ? 0 : Number(val("gels"));
+    var drink = val("drink") === "" ? 0 : Number(val("drink"));
+    var gelCarbs = gels ? Number(val("gel_carbs") === "" ? 0 : val("gel_carbs")) : 0;
+    var firstText = val("first");
+    var first = firstText === "" ? null : Number(firstText);
+    if (!(secs > 0) || !isFinite(gels) || gels < 0 || gels % 1 !== 0 ||
+        !isFinite(drink) || drink < 0 || !isFinite(gelCarbs) || gelCarbs < 0 ||
+        (first !== null && !isFinite(first))) { out.textContent = ""; return; }
+    var perHour = (gels * gelCarbs + drink) / (secs / 3600);
+    var text = Math.round(perHour) + " g carbs/hour";
+    if (gels === 1) text += "  -  1 gel";
+    else if (gels > 1) {
+      var spacing = (secs / 60 - (first || 0)) / gels;
+      if (spacing > 0) text += "  -  about 1 gel every " + Math.round(spacing) + " min";
+    }
+    out.textContent = text;
+  }
+  ["gels", "gel_carbs", "drink", "first"].forEach(function (id) {
+    document.getElementById(id).addEventListener("input", update);
+  });
+  if (runBox) runBox.addEventListener("change", update);
+  update();
+})();
+</script>

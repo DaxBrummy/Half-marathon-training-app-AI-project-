@@ -1,0 +1,27 @@
+{# The fueling fields, shared by "log fueling" and "edit fueling". #}
+<div class="field-row">
+  <div class="field"><label for="gels">Gels taken</label>
+    <input id="gels" name="gels" value="{{ v.gels }}" inputmode="numeric" size="6"></div>
+  <div class="field"><label for="gel_carbs">Carbs per gel (g)</label>
+    <input id="gel_carbs" name="gel_carbs" value="{{ v.gel_carbs }}" inputmode="decimal" size="6"></div>
+  <div class="field"><label for="drink">Carbs in drink (g)</label>
+    <input id="drink" name="drink" value="{{ v.drink }}" inputmode="decimal" size="6"></div>
+  <div class="field"><label for="first">First fuel at (min)</label>
+    <input id="first" name="first" value="{{ v.first }}" inputmode="numeric" size="6"></div>
+  <div class="field"><label for="fluids">Fluids (oz)</label>
+    <input id="fluids" name="fluids" value="{{ v.fluids }}" inputmode="decimal" size="6"></div>
+  <div class="field"><label class="check"><input type="checkbox" name="electro" value="1"{% if v.electro %} checked{% endif %}> Electrolytes</label></div>
+</div>
+<p id="fuel-preview" class="live-stat" aria-live="polite">{{ preview }}</p>
+<div class="field-row">
+  <div class="field"><label for="gi">How did your stomach feel?</label>
+    <select id="gi" name="gi">
+      {% for key, label in gi_choices %}<option value="{{ key }}"{% if key == v.gi %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></div>
+  <div class="field grow"><label for="product">Product (brand / flavour)</label>
+    <input id="product" name="product" value="{{ v.product }}" class="wide"></div>
+</div>
+<div class="field"><label for="notes">Notes (optional)</label>
+  <input id="notes" name="notes" value="{{ v.notes }}" class="wide"></div>
+<div class="field"><label for="change">What I'd change next time (optional)</label>
+  <input id="change" name="change" value="{{ v.change }}" class="wide"></div>

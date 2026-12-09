@@ -1,0 +1,26 @@
+{# The workout fields, shared by "log a workout" and "edit a workout".
+   Fields marked hide-strength are not asked for on a strength session (no
+   distance, pace or weather): webapp/static/runform.js switches them with the
+   Type box, and the server draws the right state first, so nothing flashes. #}
+{% set lo, hi = ideal_range() %}
+<div class="run-fields" data-run-form data-kind="{{ v.type }}">
+  <div class="field"><label for="date">Date</label>
+    <input id="date" name="date" type="date" value="{{ v.date }}" required></div>
+  <div class="field"><label for="type">Type</label>
+    <select id="type" name="type">
+      {% for key, label in types %}<option value="{{ key }}"{% if key == v.type %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></div>
+  <div class="field hide-strength"><label for="distance">Distance <span class="unit">(miles)</span></label>
+    <input id="distance" name="distance" value="{{ v.distance }}" inputmode="decimal" placeholder="e.g. 3.1" autocomplete="off"></div>
+  <div class="field"><label for="time"><span class="not-strength">Time</span><span class="only-strength">Duration</span></label>
+    <input id="time" name="time" value="{{ v.time }}" placeholder="e.g. 48:30" autocomplete="off"></div>
+  <div class="field"><label for="hr">Avg heart rate <span class="unit">(bpm)</span></label>
+    <input id="hr" name="hr" value="{{ v.hr }}" inputmode="numeric" placeholder="optional" autocomplete="off"></div>
+  <div class="field hide-strength"><label for="temp">Temperature <span class="unit">(&deg;F)</span></label>
+    <input id="temp" name="temp" value="{{ v.temp }}" inputmode="decimal" placeholder="optional" autocomplete="off"></div>
+  <div class="field hide-strength"><span class="label">Pace <span class="unit">(/mi)</span></span>
+    <output id="pace" class="pace-out" aria-live="polite" data-empty="Enter distance and time"></output></div>
+</div>
+<p class="muted small temp-hint hide-strength" data-run-form-hint data-kind="{{ v.type }}">Temperature is optional. Runs that come in from Strava get theirs automatically, so you only need it for runs you type in. If a run was hotter than {{ hi }} F or colder than {{ lo }} F, enter it and your fitness score and plan use the pace you could have run in ideal weather. Leave it blank for treadmill runs or anything from {{ lo }} to {{ hi }} F: nothing is adjusted at those temperatures.</p>
+<div class="field"><label for="notes">Notes (optional)</label>
+  <input id="notes" name="notes" value="{{ v.notes }}" class="wide"></div>

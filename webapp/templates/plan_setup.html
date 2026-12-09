@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Weekly setup · {{ week_text }}</h1>
+  <section class="card narrow">
+    <form method="post" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="day">Long run day</label>
+      <select id="day" name="day">
+        {% for d in day_names %}<option{% if d == v.day %} selected{% endif %}>{{ d }}</option>{% endfor %}
+      </select>
+      <label for="days">Days to run</label>
+      <select id="days" name="days">
+        {% for d in days_labels %}<option{% if d == v.days %} selected{% endif %}>{{ d }}</option>{% endfor %}
+      </select>
+      <label class="check"><input type="checkbox" name="later"{% if v.later %} checked{% endif %}> Also apply to all later weeks (not race week)</label>
+
+      <h2 class="card-title">Preview of this week</h2>
+      {% if error %}
+        <p class="flash error" role="alert">{{ error }}</p>
+      {% else %}
+        <pre class="preview">{% for line in preview %}{{ line }}
+{% endfor %}</pre>
+      {% endif %}
+      <p class="muted small">Your paces don't change. Days in the past, days already done, and days you edited are kept as they are. Your choice is remembered when the plan is rebuilt.</p>
+      <div class="actions">
+        <button class="button" type="submit" name="action" value="preview">Update preview</button>
+        <button class="button primary" type="submit" name="action" value="apply"{% if not can_apply %} disabled{% endif %}>Apply</button>
+        <a class="button" href="{{ back }}">Cancel</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}

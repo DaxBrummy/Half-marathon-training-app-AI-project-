@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block content %}
+  {% set r = d.rules %}
+  <h1>What is VDOT?</h1>
+  <p class="muted">VDOT is the app's <strong>fitness score</strong>: one number for how fast you can run, at any distance. Your predicted race time, your training paces and the paces in your plan all come from it.</p>
+
+  <nav class="vdot-toc" aria-label="On this page">
+    <a href="#what">What it is</a>
+    <a href="#calc">How it's worked out</a>
+    <a href="#picks">How the app picks yours</a>
+    <a href="#uses">What it's used for</a>
+    <a href="#limits">What it can't tell you</a>
+    <a href="#table">Scores and times</a>
+  </nav>
+
+  <section class="card vdot-hero" id="score">
+    {% if d.has_score %}
+      <div class="vdot-big">{{ d.score }}</div>
+      <div>
+        <h2 class="card-title">Your fitness score right now</h2>
+        <p>Based on {{ d.based_on }}.</p>
+        <p class="muted small">At your level, one more point of VDOT is worth about <strong>{{ d.one_point.half_text }}</strong> off a half marathon (around {{ d.one_point.percent }}%) and about <strong>{{ d.one_point.tempo_seconds }} seconds per mile</strong> off your tempo pace.</p>
+      </div>
+    {% else %}
+      <div class="vdot-big muted">&ndash;</div>
+      <div>
+        <h2 class="card-title">You don't have a score yet</h2>
+        <p>Add a race result or a hard time trial on the <a href="{{ url_for('besttimes.best_times_page') }}">Best Times</a> page (or log a run as a race) and your score appears. The worked example below uses a made-up 10K so you can see how it works.</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="card vdot-text" id="what">
+    <h2 class="card-title">What it is</h2>
+    <p>Your <strong>VO2 max</strong> is the most oxygen your body can use in a minute. It is the main limit on how fast you can run for a long time, so a higher number means a fitter runner. A laboratory measures it with a mask on a treadmill.</p>
+    <p><strong>VDOT</strong> (said &ldquo;vee-dot&rdquo;) answers the same question without a laboratory. Coach Jack Daniels and mathematician Jimmy Gilbert noticed that how fast someone runs a race tells you what their body must be able to do. Work backwards from a race time and you get a score, in the same units as VO2 max, for what you have <em>shown</em> you can do. Daniels calls it your &ldquo;effective&rdquo; VO2 max.</p>
+    <ul class="vdot-points">
+      <li><strong>It comes from real races and runs</strong>, not a lab, so it also reflects your running economy and how well you handle the distance. It will not match the VO2 max figure on a watch.</li>
+      <li><strong>Higher is fitter.</strong> Casual runners are often in the 30s and 40s, strong club runners in the 50s, and elite runners above 70.</li>
+      <li><strong>One score covers every distance.</strong> A 5K and a half marathon that give the same score are the same fitness, so a result at one distance predicts another.</li>
+    </ul>
+  </section>
+
+  <section class="card vdot-text" id="calc">
+    <h2 class="card-title">How it is worked out</h2>
+    <p>The example uses <strong>{% if d.example.yours %}your result: {% else %}a made-up result (you have none yet): {% endif %}{{ d.example.text }}</strong>{% if d.example.date %} ({{ d.example.date }}){% endif %}.{% if d.example.adjusted %} Because of the weather, the steps use the ideal-weather time.{% endif %} The app does exactly these four steps for every result it uses.</p>
+    <ol class="vdot-steps">
+      {% for s in d.steps %}
+      <li>
+        <h3>{{ s.title }}</h3>
+        <p>{{ s.plain }}</p>
+        <p class="formula">{{ s.formula }}</p>
+        <p class="work">{{ s.work }}</p>
+      </li>
+      {% endfor %}
+    </ol>
+    <p class="vdot-answer">So {{ d.example.text }} gives a VDOT of <strong>{{ d.example.vdot }}</strong>.</p>
+
+    <h3 id="share">Why a longer race means a smaller share of your maximum</h3>
+    <p>You can run a mile at close to your maximum, but not a marathon. The second equation says how much of your maximum a person can hold for a given time:</p>
+    <div class="table-scroll">
+      <table class="compact vdot-share">
+        <thead><tr><th>If the race takes</th>{% for f in d.fractions %}<th class="num">{{ f.time }}</th>{% endfor %}</tr></thead>
+        <tbody><tr><td>You can use about</td>{% for f in d.fractions %}<td class="num">{{ f.share }}</td>{% endfor %}</tr></tbody>
+      </table>
+    </div>
+    <p class="muted small">The equations are the published Daniels and Gilbert formulas (from their 1979 tables <em>Oxygen Power</em>, used in Daniels' Running Formula). The first is based on laboratory measurements of the oxygen runners use at different speeds, the second on how long runners can sustain a given share of their maximum. The app uses them exactly as published; nothing here is tuned.</p>
+  </section>
+
+  {% if d.has_score %}
+  <section class="card vdot-text" id="distances">
+    <h2 class="card-title">What your score means at each distance</h2>
+    <p>Once you have a score the same equations run the other way: pick a distance, and ask what time uses your fitness up exactly. The app shows two kinds of prediction, and they are close but not identical:</p>
+    <div class="table-scroll">
+      <table class="compact">
+        <thead><tr><th>Distance</th><th class="num">From your score (VDOT tables)</th><th class="num">Predicted from your result (what the app shows)</th></tr></thead>
+        <tbody>{% for a in d.across %}<tr><td>{{ a.name }}</td><td class="num">{{ a.vdot_time }}</td><td class="num">{{ a.predicted }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <p class="muted small">The race predictions on the Dashboard and Best Times page start from your actual result and stretch it to the new distance with Riegel's rule (each doubling of distance costs a little more than double the time: the time is multiplied by the distance ratio to the power {{ r.riegel }}, and {{ r.ultra }} for the part beyond a marathon). The VDOT tables assume you are equally well trained for every distance. If your result is a short race and you have not done long runs, the VDOT table time will be the optimistic one.</p>
+  </section>
+
+  <section class="card vdot-text" id="paces">
+    <h2 class="card-title">Where your training paces come from</h2>
+    <p>Your score also sets how fast each kind of run should be. Each type of run is a share of your maximum: the app finds the speed whose oxygen cost is that share of your VDOT.</p>
+    <div class="table-scroll">
+      <table class="compact">
+        <thead><tr><th>Type of run</th><th class="num">Pace /mi</th><th class="num">Range</th><th>Where it comes from</th></tr></thead>
+        <tbody>{% for p in d.paces %}<tr><td>{{ p.name }}</td><td class="num">{{ p.pace }}</td><td class="num">{{ p.range }}</td><td>{{ p.how }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <p class="muted small">Easy runs are deliberately slow: they build fitness without wearing you down, and they are much less demanding than the pace a race takes. These are the paces on the Best Times page.</p>
+  </section>
+  {% endif %}
+
+  <section class="card vdot-text" id="picks">
+    <h2 class="card-title">How the app picks your score</h2>
+    {% if d.right_now %}
+    <dl class="facts vdot-now">
+      {% for label, value in d.right_now %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}
+    </dl>
+    {% endif %}
+    <ol class="vdot-rules">
+      <li><strong>Race results set the score.</strong> Every result on the Best Times page, and every run you log as a race, is worked out as above. The <strong>highest</strong> score from a result of at least {{ r.min_miles }} miles is used, so one bad race day never lowers it. (A mile or shorter says little about endurance, so it is only used when you have nothing longer.)</li>
+      <li id="weather"><strong>Weather is allowed for.</strong> Heat slows everyone down. A result in weather hotter than {{ r.ideal_high }} F or colder than {{ r.ideal_low }} F, when you give the temperature, counts as the time you would have run in ideal weather. At {{ r.hot_example_f }} F that is about {{ r.hot_example }}% slower than ideal. Your real time is always kept as entered.</li>
+      <li id="tempo"><strong>Tempo runs move it between races.</strong> You only race now and then, so recent tempo runs (at least {{ r.min_tempo_miles }} miles and {{ r.min_tempo_minutes }} minutes, from the last {{ r.window_weeks }} weeks and after your newest race) are used too. A tempo run is meant to be run at about 88% of your maximum, so its pace is turned back into a score (the &ldquo;Implies VDOT&rdquo; column on Best Times). The middle value of your newest runs (up to {{ r.max_runs }}) is used, so one odd run cannot swing it.</li>
+      <li><strong>Tempo runs only nudge it.</strong> A tempo run with a warm-up, a hill or a bad day reads slower than the truth, so the tempo score is blended with your race score rather than replacing it: {{ r.blend_many }}% of the way with {{ r.fair_runs }} or more runs and {{ r.blend_few }}% with fewer, and never more than {{ r.max_shift }} points away from the race score. Once your best race is {{ r.old_race_months }} months old the tempo runs count for more ({{ r.blend_many_old }}% or {{ r.blend_few_old }}% of the way) and the limit is lifted. With no race result at all, {{ r.min_runs_no_race }} or more tempo runs are enough to start. The result is rounded to the nearest half point.</li>
+      <li><strong>A new race takes over.</strong> Add a race and older tempo runs stop counting; only tempo runs after it count.</li>
+    </ol>
+  </section>
+
+  <section class="card vdot-text" id="uses">
+    <h2 class="card-title">What it is used for</h2>
+    <ul class="vdot-points">
+      <li><strong>Predicted race time</strong> and the gap to your goal (Dashboard and Best Times).</li>
+      <li><strong>Training paces</strong>: easy, tempo, interval, and your marathon and half-marathon paces.</li>
+      <li><strong>Your plan.</strong> When your score moves by {{ r.plan_change_min }} points or more after a race ({{ r.tempo_change_min }} or more when it comes from tempo runs), the paces in your plan are rebuilt, and the change is logged on the Plan Changes page where you can revert it. Week to week the plan also nudges its targets a little faster, as you are expected to improve, but never by more than {{ r.weekly_gain }}% a week or {{ r.total_gain }}% in total, and a real result always overrides that projection.</li>
+      <li><strong>The easy-pace check</strong> on Best Times: whether your easy runs really are easy for your fitness.</li>
+    </ul>
+  </section>
+
+  <section class="card vdot-text" id="limits">
+    <h2 class="card-title">What it can't tell you</h2>
+    <ul class="vdot-points">
+      <li><strong>It is an estimate, not a measurement.</strong> Heat, wind, hills, a bad night's sleep, a tough course or pacing mistakes all move a result. That is why the app uses your best result and treats tempo runs gently.</li>
+      <li><strong>Humidity, altitude and hills are not allowed for</strong>, only temperature, so on a muggy or hilly day the real effect is bigger than the adjustment.</li>
+      <li><strong>A short race can flatter a long one.</strong> A fast 5K shows speed; a half marathon also needs weekly mileage and long runs. If you are racing further than you have trained for, trust the Riegel prediction over the VDOT table.</li>
+      <li><strong>It is not comparable between people</strong> the way a lab test is, and it will not match the VO2 max a watch shows. Use it to follow your own progress.</li>
+    </ul>
+  </section>
+
+  <section class="card vdot-text" id="table">
+    <h2 class="card-title">What different scores look like</h2>
+    <p class="muted small">Race times that use each score up exactly, and the easy-run pace that goes with it{% if d.has_score %}. Your own row is highlighted{% endif %}.</p>
+    <div class="table-scroll">
+      <table class="compact vdot-scale">
+        <thead><tr><th class="num">VDOT</th><th class="num">5K</th><th class="num">10K</th><th class="num">10 Miles</th><th class="num">Half</th><th class="num">Marathon</th><th class="num">Easy pace /mi</th></tr></thead>
+        <tbody>
+          {% for row in d.scores %}
+          <tr{% if row.mine %} class="mine"{% endif %}>
+            <td class="num"><strong>{{ row.score }}</strong>{% if row.mine %} <span class="did-tag best">you</span>{% endif %}</td>
+            <td class="num">{{ row.times["5K"] }}</td><td class="num">{{ row.times["10K"] }}</td><td class="num">{{ row.times["10 Miles"] }}</td><td class="num">{{ row.times["Half Marathon"] }}</td><td class="num">{{ row.times["Marathon"] }}</td><td class="num">{{ row.easy }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="actions"><a class="button" href="{{ url_for('besttimes.best_times_page') }}">Back to Best Times</a></p>
+{% endblock %}

@@ -1,0 +1,37 @@
+# --- Your data: never commit these -----------------------------------------
+# The database holds your runs, health data and your Strava Client ID/Secret
+# and tokens. Keep it (and any copy of it) out of Git.
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+# The app's own backups normally live in ~/HalfMarathonBackupsWeb, outside
+# this folder; these lines are a safety net in case one lands here.
+HalfMarathonBackupsWeb/
+backups/
+*.csv
+*.zip
+
+# --- Secrets ---------------------------------------------------------------
+.env
+.env.*
+*.pem
+*.key
+strava_*.json
+
+# --- Python / tooling ------------------------------------------------------
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+
+# --- Mac / editor leftovers ------------------------------------------------
+.DS_Store
+*.log
+# VS Code's edit-recording files (they contain full file contents and paths)
+*.recording.jsonl.gz

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="title-row">
+    <h1>Training Log</h1>
+    <a class="button primary" href="#add-run" onclick="var d=document.getElementById('add-run'); if (d) { d.open = true; }">Add a run</a>
+  </div>
+  <p class="muted strava-line">{% if strava.state == 'connected' %}Strava is connected{% if strava.athlete %} ({{ strava.athlete }}){% endif %}. Runs are added automatically about every 15 minutes, with the temperature looked up for you. <a href="{{ url_for('strava.page') }}">Strava settings</a>
+    {% elif strava.state == 'reconnect' %}<b>Strava needs to be connected again.</b> <a href="{{ url_for('strava.page') }}">Fix it</a>
+    {% else %}Want runs added automatically? <a href="{{ url_for('strava.page') }}">Connect Strava</a>.{% endif %}</p>
+
+  <div class="tiles">
+    {% for t in h.tiles %}
+    <div class="tile">
+      <div class="tile-label">{{ t.label }}</div>
+      <div class="tile-value">{{ t.miles }}</div>
+      <div class="tile-sub">{{ t.runs }}{% if t.pace %} &middot; {{ t.pace }}{% endif %}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <section class="card">
+    <h2 class="card-title">Past runs</h2>
+    <form method="get" action="{{ url_for('log.log_page') }}" class="filters" role="search">
+      <div class="field"><label for="f-q">Search notes</label>
+        <input id="f-q" type="search" name="q" value="{{ h.filters.q }}" placeholder="e.g. hills, race" maxlength="80"></div>
+      <div class="field"><label for="f-kind">Type</label>
+        <select id="f-kind" name="kind">{% for key, label in h.kinds %}<option value="{{ key }}"{% if key == h.filters.kind %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="f-period">When</label>
+        <select id="f-period" name="period">{% for key, label in h.periods %}<option value="{{ key }}"{% if key == h.filters.period %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="f-sort">Sort</label>
+        <select id="f-sort" name="sort">{% for key, label in h.sorts %}<option value="{{ key }}"{% if key == h.filters.sort %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="field actions"><button class="button" type="submit">Show</button>
+        {% if h.filtered %}<a class="button" href="{{ url_for('log.log_page') }}">Clear</a>{% endif %}</div>
+    </form>
+
+    {% if h.has_any %}
+      <p class="muted small result-line">{{ h.summary }}{% if h.filtered %} (filtered){% endif %}</p>
+    {% endif %}
+
+    {% if h.rows %}
+    <ul class="feed">
+      {% for r in h.rows %}
+      {% if r.month %}<li class="month-head" aria-hidden="true">{{ r.month }}</li>{% endif %}
+      <li class="activity t-{{ r.type_key }}{% if r.focus %} focus{% endif %}" id="run-{{ r.id }}">
+        <span class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-7 4 4 4-8 5 11"/></svg></span>
+        <div><div class="act-title"><span class="kind">{{ r.type }}</span></div><div class="act-when">{{ r.when }}</div></div>
+        <span class="act-actions"><a href="{{ url_for('log.edit', log_id=r.id) }}">Edit</a><a href="{{ url_for('log.delete', log_id=r.id) }}">Delete</a></span>
+        <div class="act-stats">
+          <span class="stat"><b>{{ r.miles }}</b><span>Miles</span></span>
+          <span class="stat"><b>{{ r.time }}</b><span>Time</span></span>
+          <span class="stat"><b>{{ r.pace }}</b><span>Pace /mi</span></span>
+          <span class="stat"><b>{{ r.hr }}</b><span>Avg HR</span></span>
+        </div>
+        {% if r.weather %}<div class="act-notes act-weather">{{ r.weather }}</div>{% endif %}
+        {% if r.add_temp %}<div class="act-notes act-weather">From Strava &middot; the weather lookup didn't work for this run &middot; <a href="{{ url_for('log.edit', log_id=r.id) }}">Add temp</a> (it matters if it was hotter than {{ ideal_range()[1] }} F or colder than {{ ideal_range()[0] }} F)</div>{% endif %}
+        {% if r.notes %}<div class="act-notes">{{ r.notes }}</div>{% endif %}
+        {% if r.planned or r.strava_url or r.has_fueling %}<div class="act-notes act-links">
+          {% if r.planned %}<span>{{ r.planned }}</span>{% endif %}
+          {% if r.has_fueling %}<a href="{{ url_for('fueling.fueling_page') }}">Fueling log</a>{% endif %}
+          {% if r.strava_url %}<a href="{{ r.strava_url }}" target="_blank" rel="noopener noreferrer">View on Strava &#8599;</a>{% endif %}
+        </div>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% if h.pages > 1 %}
+    <nav class="pager" aria-label="Pages of runs">
+      {% if h.prev %}<a class="button" href="{{ url_for('log.log_page', page=h.prev, **h.args) }}">&larr; Newer</a>{% else %}<span></span>{% endif %}
+      <span class="muted small">Page {{ h.page }} of {{ h.pages }}</span>
+      {% if h.next %}<a class="button" href="{{ url_for('log.log_page', page=h.next, **h.args) }}">Older &rarr;</a>{% else %}<span></span>{% endif %}
+    </nav>
+    {% endif %}
+    {% elif h.has_any %}
+      <p class="muted">No runs match those filters. <a href="{{ url_for('log.log_page') }}">Show all runs</a></p>
+    {% else %}
+      <p class="muted">No runs yet. Runs from Strava appear here by themselves; you can also add one by hand below.</p>
+    {% endif %}
+  </section>
+
+  <details class="card add-run" id="add-run"{% if adding %} open{% endif %}>
+    <summary>Add a run by hand <span class="muted small">(for runs that aren't on Strava)</span></summary>
+    {% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% include "_run_form.html" %}
+      <div class="actions"><button class="button primary" type="submit">Save workout</button>
+        <a class="button" href="{{ url_for('log.import_file') }}">Import from Strava, Garmin or Apple Health</a>
+        <a class="button" href="{{ url_for('log.import_runs') }}">Add many past runs</a></div>
+    </form>
+    <p class="muted small">Change the date to log an older run. Races you log here count toward your fitness score.</p>
+  </details>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='runform.js') }}"></script>{% include "_pace_script.html" %}{% endblock %}

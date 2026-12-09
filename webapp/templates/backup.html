@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Backup</h1>
+  <p class="muted">Your data is one file. Make copies often; restoring one takes a click.</p>
+
+  <div class="tiles">
+    <div class="tile"><div class="tile-label">Data health</div>
+      <div class="tile-value {{ 'ok-text' if v.healthy else 'bad-text' }}">{{ "Healthy" if v.healthy else "Problem" }}</div>
+      <div class="tile-sub">{{ "Checked just now" if v.healthy else v.health_message }}</div></div>
+    <div class="tile"><div class="tile-label">Saved backups</div>
+      <div class="tile-value">{{ v.rows|length }}</div>
+      <div class="tile-sub">newest {{ v.keep }} kept · next automatic backup {{ v.next_text }}</div></div>
+  </div>
+
+  <div class="grid even">
+    <section class="card">
+      <h2 class="card-title">Back up</h2>
+      <p>Saves a full copy into the backup folder on this computer. A copy is also made automatically every week, even while the app stays running in the background.</p>
+      <p class="muted small nowrap-scroll">Folder: {{ v.folder }}</p>
+      <div class="actions">
+        <form method="post" action="{{ url_for('backup.backup_now') }}" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button primary" type="submit">Back up now</button>
+        </form>
+        <a class="button" href="{{ url_for('backup.download_current') }}">Download a copy</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">Export and check</h2>
+      <p>Export your workouts, plan, fueling logs and best times as spreadsheet files (a .zip of CSVs) for Excel, Numbers or Google Sheets.</p>
+      <div class="actions">
+        <a class="button" href="{{ url_for('backup.export_zip') }}">Export to spreadsheets</a>
+        <form method="post" action="{{ url_for('backup.check') }}" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button" type="submit">Check my data</button>
+        </form>
+      </div>
+      <p class="muted small nowrap-scroll">Data file: {{ v.db_path }}</p>
+    </section>
+  </div>
+
+  <section class="card" id="backups">
+    <h2 class="card-title">Saved backups</h2>
+    {% if v.rows %}
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Made</th><th>File</th><th class="num">Size</th><th></th></tr></thead>
+        <tbody>
+          {% for r in v.rows %}
+          <tr>
+            <td class="nowrap">{{ r.when }}</td><td class="muted small">{{ r.name }}</td><td class="num nowrap">{{ r.size }}</td>
+            <td class="row-actions nowrap">
+              <a href="{{ url_for('backup.download', name=r.name) }}">Download</a>
+              <a href="{{ url_for('backup.restore', name=r.name) }}">Restore</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="muted">No backups yet. Press "Back up now" to make the first one.</p>
+    {% endif %}
+  </section>
+
+  <section class="card" id="restore">
+    <h2 class="card-title">Restore from a file</h2>
+    <p>Choose a backup file (.db) from your computer, such as one you downloaded earlier. Your current data is saved as a backup first, so you can undo this.</p>
+    <form method="post" action="{{ url_for('backup.restore_upload') }}" enctype="multipart/form-data" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field"><label for="file">Backup file</label>
+        <input id="file" type="file" name="file" accept=".db,application/octet-stream"></div>
+      <label class="check"><input type="checkbox" name="confirm" value="1"> Replace my current data with this file</label>
+      <div class="actions"><button class="button" type="submit">Restore from file</button></div>
+    </form>
+  </section>
+{% endblock %}

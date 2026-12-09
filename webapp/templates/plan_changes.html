@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Plan Changes</h1>
+  <p class="muted">Your plan keeps up with you on its own: new paces when your fitness changes, an easier week after missed runs, easier running when your heart rate is up. Every change is logged here and can be reverted.</p>
+
+  {% if v.changes %}
+    {% for c in v.changes %}
+    <section class="card proposal{% if c.status == 'reverted' %} reverted{% endif %}" aria-labelledby="c{{ c.id }}">
+      <span class="tag">{{ c.label }}</span>
+      {% if c.status == "reverted" %}<span class="tag rejected">Reverted {{ c.reverted }}</span>{% elif not c.seen %}<span class="tag approved">New</span>{% endif %}
+      <span class="muted small">changed {{ c.created }}</span>
+      <h2 id="c{{ c.id }}">{{ c.title }}</h2>
+      <p>{{ c.reason }}</p>
+      <div class="compare">
+        <div><h3>Before</h3><ul>{% for line in c.before_lines %}<li>{{ line }}</li>{% endfor %}</ul></div>
+        <div class="after"><h3>After</h3><ul>{% for line in c.after_lines %}<li>{{ line }}</li>{% endfor %}</ul></div>
+      </div>
+      {% if c.result %}<p class="muted small">{{ c.result }}</p>{% endif %}
+      {% if c.status == "applied" %}
+      <div class="actions">
+        {% if c.can_revert %}
+        <a class="button" href="{{ url_for('plan_changes.revert', change_id=c.id) }}">Revert this change</a>
+        {% else %}
+        <span class="muted small">Too old to revert (only the latest changes are kept).</span>
+        {% endif %}
+      </div>
+      {% endif %}
+    </section>
+    {% endfor %}
+  {% else %}
+    <section class="card empty">
+      <strong>No automatic changes yet</strong>
+      Changes appear here after you add a faster (or slower) result, miss several workouts, or your easy-run heart rate climbs.
+    </section>
+  {% endif %}
+
+  {% if v.old %}
+  <section class="card">
+    <h2 class="card-title">Earlier suggestions you answered</h2>
+    <p class="muted small">From before the app started making these changes itself.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Answered</th><th>Answer</th><th>Suggestion</th></tr></thead>
+        <tbody>
+          {% for p in v.old %}
+          <tr><td class="nowrap">{{ p.answered }}</td><td><span class="tag {{ p.status }}">{{ p.answer }}</span></td><td>{{ p.title }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+{% endblock %}

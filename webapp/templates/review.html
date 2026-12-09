@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% from "_chart_parts.html" import chart_card, chart_dialog %}
+{% block content %}
+{% set r = d.review %}
+  <h1>Weekly Review</h1>
+  <p class="muted">Look back at a week: what was planned, everything you actually did (runs, cross-training, strength and any other workout), how it compares with the weeks before, and how your training is building over time.</p>
+
+  <div class="week-nav">
+    {% if d.prev %}<a class="button" href="{{ url_for('review.review_page', week=d.prev) }}" aria-label="Earlier week">◀ Earlier</a>{% else %}<span class="button disabled">◀ Earlier</span>{% endif %}
+    <form method="get" action="{{ url_for('review.review_page') }}" class="inline-form">
+      <label class="sr-only" for="week">Choose a week</label>
+      <select id="week" name="week" onchange="this.form.submit()">
+        {% for w in d.weeks %}<option value="{{ w.value }}"{% if w.selected %} selected{% endif %}>{{ w.label }}</option>{% endfor %}
+      </select>
+      <noscript><button class="button" type="submit">Go</button></noscript>
+    </form>
+    {% if d.next %}<a class="button" href="{{ url_for('review.review_page', week=d.next) }}" aria-label="Later week">Later ▶</a>{% else %}<span class="button disabled">Later ▶</span>{% endif %}
+    {% if not r.is_current %}<a class="button" href="{{ url_for('review.review_page', week=d.current) }}">This week</a>{% endif %}
+  </div>
+
+  <p class="week-heading">{{ r.label }}, {{ r.year }}{% if r.is_current %} <span class="muted">· this week so far</span>{% endif %}</p>
+  {% if r.plan_note %}<p class="muted small">{{ r.plan_note }}</p>{% endif %}
+
+  <div class="tiles">
+    {% for t in r.tiles %}
+    <div class="tile"><div class="tile-label">{{ t.label }}</div><div class="tile-value">{{ t.value }}</div><div class="tile-sub">{{ t.sub }}</div></div>
+    {% endfor %}
+  </div>
+
+  <section class="card" aria-labelledby="days-title">
+    <h2 id="days-title" class="card-title">Every workout, day by day</h2>
+    {% if not r.has_workouts %}
+      <p class="muted">Nothing was recorded this week{% if r.is_current %} yet{% endif %}. Workouts from Strava appear here by themselves; you can also add one on the <a href="{{ url_for('log.log_page') }}">Training Log</a>.</p>
+    {% endif %}
+    <ol class="review-days">
+      <li class="rday rday-head" aria-hidden="true"><div>Day</div><div>Planned</div><div>What you did</div></li>
+      {% for day in r.days %}
+      <li class="rday{% if day.planned %} {{ day.planned.status }}{% endif %}{% if day.is_today %} is-today{% endif %}">
+        <div class="rday-when">{% if day.is_today %}<span class="marker" aria-label="today">▶</span> {% endif %}{{ day.day }} <span class="muted">{{ day.date_text }}</span></div>
+        <div class="rday-plan">
+          {% if day.planned and day.planned.type_key != 'rest' %}
+            <strong class="type-tag t-{{ day.planned.type_key }}">{{ day.planned.label }}</strong>
+            <span class="muted">{{ day.planned.miles_text }}{% if day.planned.pace_text %} · target {{ day.planned.pace_text }}{% endif %}</span>
+            {% if day.planned.status_text %}<span class="status">{{ day.planned.status_text }}</span>{% endif %}
+          {% elif day.planned %}
+            <span class="muted">Rest day</span>
+          {% else %}
+            <span class="muted">Nothing planned</span>
+          {% endif %}
+        </div>
+        <div class="rday-did">
+          {% if day.activities %}
+          <ul class="did">
+            {% for a in day.activities %}
+            <li class="did-item t-{{ a.type_key }}{% if a.counted %} counted{% endif %}">
+              <div class="did-title">
+                <a class="run-link" href="{{ url_for('log.log_page', run=a.id) }}#run-{{ a.id }}" title="Open this workout in the Training Log">{{ a.type }}</a>
+                {% if r.has_plan %}{% if a.counted %}<span class="did-tag">counts for the plan</span>{% else %}<span class="did-tag extra">extra</span>{% endif %}{% endif %}
+                {% if a.clock %}<span class="muted small">{{ a.clock }}</span>{% endif %}
+              </div>
+              <div class="did-stats">
+                {% if a.miles_text %}<span>{{ a.miles_text }}</span>{% endif %}
+                <span>{{ a.time_text }}</span>
+                {% if a.pace_text %}<span>{{ a.pace_text }}</span>{% endif %}
+                {% if a.hr %}<span>HR {{ a.hr }}</span>{% endif %}
+              </div>
+              {% if a.diff %}<div class="small">{{ a.diff }}</div>{% endif %}
+              {% if a.notes %}<div class="muted small">{{ a.notes }}</div>{% endif %}
+              {% if a.strava_url %}<div class="small"><a href="{{ a.strava_url }}" target="_blank" rel="noopener noreferrer">View on Strava &#8599;</a></div>{% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+          {% elif day.is_future %}
+            <span class="muted">&nbsp;</span>
+          {% else %}
+            <span class="muted">Nothing recorded</span>
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  <div class="review-pair">
+    <section class="card" aria-labelledby="kinds-title">
+      <h2 id="kinds-title" class="card-title">The week by kind of workout</h2>
+      {% if r.kinds %}
+      <div class="table-scroll">
+        <table class="compact">
+          <thead><tr><th>Kind</th><th class="num">Workouts</th><th class="num">Time</th><th class="num">Miles</th><th class="num">Avg HR</th></tr></thead>
+          <tbody>
+            {% for k in r.kinds %}
+            <tr><td>{{ k.name }}{% if k.detail %}<div class="muted small">{{ k.detail }}</div>{% endif %}</td><td class="num">{{ k.count }}</td><td class="num">{{ k.time_text }}</td><td class="num">{{ k.miles_text or '—' }}</td><td class="num">{{ k.hr or '—' }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="muted small">Rides, swims, walks, yoga, generic "Workout" activities and anything else from Strava count as cross-training; weights, CrossFit, HIIT and Pilates count as strength. Only running adds to your running miles.</p>
+      {% else %}
+      <p class="muted">No workouts this week.</p>
+      {% endif %}
+    </section>
+
+    <section class="card" aria-labelledby="trend-title">
+      <h2 id="trend-title" class="card-title">Compared with the weeks before</h2>
+      {% if r.trend %}
+      <div class="table-scroll">
+        <table class="compact">
+          <thead><tr><th></th><th class="num">This week</th><th class="num">Before</th><th class="num">Change</th></tr></thead>
+          <tbody>
+            {% for t in r.trend %}
+            <tr><td>{{ t.label }}</td><td class="num">{{ t.this }}</td><td class="num">{{ t.average }}</td><td class="num">{{ t.change }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="muted small">"Before" is the {{ r.trend_note | lower }} this one. Weeks before your first workout aren't counted.</p>
+      {% else %}
+      <p class="muted">There are no earlier weeks to compare with yet.</p>
+      {% endif %}
+      {% if r.prediction %}<p class="trend-line">{{ r.prediction }}</p>{% endif %}
+    </section>
+  </div>
+
+  <h2 class="section-title">Over time</h2>
+  <div class="chart-grid">
+    {% for spec in d.specs %}
+      {{ chart_card(spec, d.tables[spec.id]) }}
+    {% endfor %}
+  </div>
+
+  <h2 class="section-title">Best times history</h2>
+  {% if d.history %}
+  <section class="card" aria-label="Best times history">
+    <div class="table-scroll">
+      <table class="compact history">
+        <thead><tr><th>Date</th><th class="num">Time</th><th class="num">Pace /mi</th><th class="num">As a {{ d.race_word }}</th><th>Change</th><th></th></tr></thead>
+        {% for g in d.history %}
+        <tbody>
+          <tr class="group-row"><th colspan="6" scope="colgroup">{{ g.name }} <span class="muted">· best {{ g.best_text }} on {{ g.best_date }} · {{ g.count }} result{{ '' if g.count == 1 else 's' }}</span></th></tr>
+          {% for row in g.rows %}
+          <tr>
+            <td class="nowrap">{{ row.date_text }}{% if row.logged %} <span class="muted small">logged race</span>{% endif %}</td>
+            <td class="num">{{ row.time_text }}</td>
+            <td class="num">{{ row.pace_text }}</td>
+            <td class="num">{{ row.as_race }}</td>
+            <td>{{ row.change }}</td>
+            <td>{% if row.is_best %}<span class="did-tag best">Best</span>{% elif row.record %}<span class="did-tag">PB then</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% endfor %}
+      </table>
+    </div>
+  </section>
+  <p class="muted small">"As a {{ d.race_word }}" is what each result predicts for your goal distance. "PB then" marks a result that was a personal best when you ran it. Results run in hot or cold weather are compared by the time they count as. Add or change results on <a href="{{ url_for('besttimes.best_times_page') }}">Best Times</a>.</p>
+  {% else %}
+  <section class="card"><p class="muted">No race results yet. Add one on <a href="{{ url_for('besttimes.best_times_page') }}">Best Times</a> (or log a run as a Race) and its history will appear here.</p></section>
+  {% endif %}
+
+  {{ chart_dialog() }}
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='charts.js') }}?v={{ stamp }}" defer></script>
+{% endblock %}

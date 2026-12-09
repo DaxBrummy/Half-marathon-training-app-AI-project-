@@ -1,0 +1,122 @@
+RUN PLANNER - IMPROVEMENT LIST
+Started Nov 15, 2026. Edit freely: change [ ] to [x] when done, add notes,
+reorder, delete what you decide you don't want.
+
+Suggestion: use the app for 2-3 weeks (plan starts Mon Nov 16) and let real
+use decide the order. Note below anything that annoys you as you go.
+
+------------------------------------------------------------------------
+DONE ALREADY (Nov 15)
+------------------------------------------------------------------------
+[x] Temperature on runs and races: hot or very cold days are counted at
+    their ideal-weather pace for fitness (weather_adjust.py)
+[x] Plan table is readable on a phone (one card per day)
+[x] Page titles no longer touch the tab bar
+[x] Phone header less cramped (goal box hidden, countdown kept); tab row
+    fades at the edge and scrolls to the current tab
+[x] On a phone, Dashboard shows Today first; calendar banner moved lower
+[x] Best Times table no longer widens the whole page on a phone
+[x] README rewritten; old "Tkinter" / "Step N" comments removed
+
+------------------------------------------------------------------------
+A. FEATURES THAT WOULD HELP WHILE TRAINING   (roughly highest value first)
+------------------------------------------------------------------------
+[ ] 1. Second copy of backups somewhere else (iCloud Drive or an external
+       drive). Backups now live on the same Mac as the database, so one
+       failed disk loses both.
+       Where: backup.py, a setting on the Backup page.
+
+[ ] 2. "How did it feel" on each run: effort 1-10 plus a soreness/niggle
+       flag. Let Proposals warn early (for example, 3 sore days in a row
+       suggests easing off).
+       Where: db.py (ADDED_COLUMNS), runlog.py, _run_form.html, proposals.py.
+
+[ ] 3. Shoe mileage. A shoe name on each run, a total per pair, and a
+       reminder around 400 miles.
+
+[x] 4. Weekly review page: planned vs done, the week's trend, monthly
+       miles, long-run progression, best-times history. (done: the Weekly
+       Review tab; it lists EVERY workout of the week, planned or not.)
+
+[ ] 5. Easier importing: a "drop folder" the app checks about once an hour
+       so you don't upload exports by hand.
+       Where: activity_import.py, plus a check like weekly_backup_check.
+
+[ ] 6. Pin package versions in requirements.txt (for example Flask and
+       matplotlib), so a fresh install later can't pull in versions that
+       break the app. Run "pip freeze" in the venv to see current ones.
+
+[ ] 7. Later: adjust target paces for heat (Race Day already uses the
+       forecast temperature; daily targets do not). Matters more in summer.
+       (Logged temperatures are already used for fitness; see item 18.)
+
+------------------------------------------------------------------------
+B. VISUAL / CLARITY IMPROVEMENTS
+------------------------------------------------------------------------
+[x] 8.  The week appears twice on the Dashboard (day tiles AND a table).
+        Keep the tiles and show details for the selected day only, or drop
+        one of the two.
+        Where: dashboard.html, the "This week" card.
+
+[x] 9.  Workout types look the same in lists. Add a small colored stripe or
+        tag per type (easy, long, cross-training, strength, rest) matching
+        the day-tile colors.
+        Where: plan.html, style.css (the .t-... colors already exist).
+
+[x] 10. Log Workout form lines up unevenly: labels and fields at different
+        heights, a stray "-" in the Pace field. It also asks for Miles and
+        Time when today's workout is Strength.
+        Where: _run_form.html, style.css (.field-row).
+
+[x] 11. Log history is one long list. Add "show more" or group by month,
+        and show dates like "Wed Dec 16" instead of 2026-12-16.
+        Where: log.html, viewmodels.py.
+
+[x] 12. Pace Trend chart looks flat because the goal line at 9:00 stretches
+        the axis (your runs are near 13:00). Zoom the axis to your data and
+        show the goal as a note.
+        Where: chart_spec.py (pace_spec), charts.js.
+
+[x] 13. Explain "Fitness score (VDOT)": a small "?" or hover note saying
+        what it means. Everything else is built on it.
+        (done: a round "?" next to the fitness score on the Dashboard and
+        Best Times opens a "What is VDOT?" page: what it is, the sums worked
+        through with your own result, how the app picks your score, what it
+        is used for, and what it can't tell you.)
+
+[ ] 14. Whole-season strip on the Plan page: every week as a small bar,
+        phase colors, today marked, cutback weeks visible. The most
+        valuable visual addition.
+        Where: plan.html, viewmodels.py, style.css.
+
+[ ] 15. Fill the empty space under the Dashboard "Today" card, for example
+        with a small "last 4 weeks" mileage bar chart.
+
+[ ] 16. Short labels in the day tiles ("Cross-trai..." is cut off;
+        "Cross" would fit).
+        Where: viewmodels.py (r.label for the tile).
+
+------------------------------------------------------------------------
+C. HOUSEKEEPING (optional)
+------------------------------------------------------------------------
+[ ] 17. Rename the "half marathon" folder and file names to "run planner".
+        This also means updating the launchd service (autostart.sh) and the
+        backup folder name (~/HalfMarathonBackupsWeb). Low value, some
+        risk: leave it unless the name bothers you.
+
+------------------------------------------------------------------------
+D. TEMPERATURE FOLLOW-UPS (optional)
+------------------------------------------------------------------------
+[ ] 18. Humidity / dew point in the adjustment (muggy days are harder than
+        the temperature alone says). Today's numbers are a minimum.
+[ ] 19. Show the adjusted pace on the Pace Trend chart.
+[ ] 20. Read temperature from Strava/Garmin CSV (units are unclear, so
+        it is skipped on purpose today).
+[x] 21. Fill in temperature automatically from a weather lookup (done: Strava
+        start place + time -> Open-Meteo; this week's blanks are back-filled).
+
+------------------------------------------------------------------------
+MY NOTES AS I USE IT
+------------------------------------------------------------------------
+(Write here what feels wrong, missing or confusing.)
+

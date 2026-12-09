@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% from "_help.html" import vdot_help %}
+{% block content %}
+  <div class="dash">
+  <h1>Dashboard</h1>
+
+  {% if v.reminder %}
+    <p class="reminder" role="note">{{ v.reminder }}</p>
+  {% endif %}
+
+  {% if new_changes %}
+  <section class="suggestions" aria-label="Your plan has changed">
+    <h2 class="card-title">Your plan has changed</h2>
+    {% for c in new_changes[:3] %}
+    <article class="card proposal">
+      <span class="tag">{{ c.label }}</span> <span class="muted small">{{ c.created }}</span>
+      <h3>{{ c.title }}</h3>
+      <p>{{ c.reason }}</p>
+    </article>
+    {% endfor %}
+    {% if new_changes|length > 3 %}<p class="muted small">and {{ new_changes|length - 3 }} more.</p>{% endif %}
+    <div class="actions">
+      <a class="button primary" href="{{ url_for('plan_changes.log_page') }}">See what changed (and revert)</a>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if calendar_reminder %}
+  <section class="reminder cal-reminder" role="note">
+    <span><strong>New week</strong> ({{ calendar_reminder.label }}): add its {{ calendar_reminder.count }} planned workout{{ "s" if calendar_reminder.count != 1 else "" }} to your calendar.</span>
+    <a class="button primary" href="{{ url_for('calendar.week_file', start=calendar_reminder.start) }}">Download this week</a>
+    <form method="post" action="{{ url_for('calendar.skip') }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="button" type="submit">Skip this week</button></form>
+    <a href="{{ url_for('calendar.calendar_page') }}">Options</a>
+  </section>
+  {% endif %}
+
+  {% if v.tiles %}
+  <div class="tiles">
+    {% for t in v.tiles %}
+    <div class="tile">
+      <div class="tile-label">{{ t.label }}{% if t.help %} {{ vdot_help() }}{% endif %}</div>
+      <div class="tile-value">{{ t.value }}</div>
+      <div class="tile-sub">{{ t.sub }}</div>
+      {% if t.pct is not none %}<div class="bar" role="img" aria-label="{{ t.pct }} percent of planned miles"><span style="width: {{ t.pct }}%"></span></div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% for row in v.outlook %}{% if row.label == "Based on" %}<p class="muted small based-on">Prediction based on your {{ row.value }}.</p>{% elif not row.label %}<p class="muted">{{ row.value }}</p>{% endif %}{% endfor %}
+  {% else %}
+    {% for row in v.outlook %}{% if not row.label %}<p class="muted">{{ row.value }}</p>{% endif %}{% endfor %}
+  {% endif %}
+
+  <div class="split">
+  <div>
+  {% set today_row = (v.week_rows | selectattr("is_today") | list | first) if v.week_rows else none %}
+  <section class="card today{% if today_row %} t-{{ today_row.type_key }}{% endif %}" aria-labelledby="today-h">
+    <h2 id="today-h" class="card-title">Today · {{ v.date_text }}</h2>
+    <p class="headline">
+      {{ v.card.headline }}
+      {% if v.card.status %}<span class="badge {{ v.card.tag }}">{{ v.card.status }}</span>{% endif %}
+    </p>
+    {% if v.card.detail %}<p>{{ v.card.detail }}</p>{% endif %}
+    {% if v.card.next %}<p class="muted small">{{ v.card.next }}</p>{% endif %}
+    {% if timeoff_note %}<p class="flash info small" role="note">{{ timeoff_note }}</p>{% endif %}
+    {% if v.quick %}
+    <form class="quick-log" method="post" action="{{ url_for('log.quick') }}" data-run-form data-kind="{{ v.quick.type }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <p class="quick-title">Log today's run</p>
+      <div class="quick-fields">
+        <label>Type
+          <select name="type">{% for key, label in v.quick.types %}<option value="{{ key }}"{% if key == v.quick.type %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+        <label class="hide-strength">Miles
+          <input name="distance" inputmode="decimal" value="{{ v.quick.miles }}" size="5" autocomplete="off"></label>
+        <label><span class="not-strength">Time</span><span class="only-strength">Duration</span>
+          <input name="time" placeholder="48:30" size="8" autocomplete="off" required></label>
+        <label class="hide-strength">Temp &deg;F
+          <input name="temp" inputmode="decimal" size="4" autocomplete="off" placeholder="optional"></label>
+        <button class="button primary" type="submit">Save run</button>
+      </div>
+    </form>
+    {% endif %}
+    <p class="actions">
+      {% if v.card.needs_goal %}
+      <a class="button primary" href="/goals">Set your first goal</a>
+      <a class="button" href="/log">Log a workout</a>
+      {% else %}
+      <a class="button primary" href="/log">Log a workout</a>
+      <a class="button" href="/plan">Open plan</a>
+      <a class="button" href="/plan/time-off">Sick or traveling?</a>
+      {% endif %}
+    </p>
+  </section>
+  <footer class="page-foot">
+    {% if v.changes_text %}
+      <p class="proposals">{{ v.changes_text }} <a class="button" href="/plan-changes">See changes</a></p>
+    {% endif %}
+    <p class="muted small">{{ v.last_run }}</p>
+  </footer>
+  </div>
+
+  <section class="card" aria-labelledby="week-h">
+    <h2 id="week-h" class="card-title">This week</h2>
+    <p class="week-heading">{{ v.week_heading }}{% if v.week_setup %} <span class="muted">· {{ v.week_setup }}</span>{% endif %}</p>
+    {% if v.week_rows %}
+    <div class="strip" role="group" aria-label="Pick a day to see its details" data-week-strip>
+      {% for r in v.week_rows %}
+      <button type="button" class="chip t-{{ r.type_key }} {{ r.status }}{% if r.is_today %} is-today{% endif %}" data-day="{{ r.iso }}"
+              aria-pressed="{{ 'true' if r.iso == v.week_selected else 'false' }}" aria-controls="day-{{ r.iso }}"
+              aria-label="{{ r.long_day }}: {{ r.plain_label }}{% if r.miles %}, {{ r.miles }} miles{% endif %}{% if r.status_text %}, {{ r.status_text.replace('✓ ', '') }}{% endif %}">
+        <span class="wd">{{ r.wd }}</span>
+        <span class="dom">{{ r.dom }}{% if r.status == 'done' %}<span class="mark ok" aria-hidden="true">&#10003;</span>{% elif r.status == 'missed' %}<span class="mark bad" aria-hidden="true">&#10005;</span>{% endif %}</span>
+        <span class="what">{{ r.label.replace(' *', '') }}</span><span class="mi">{% if r.miles %}{{ r.miles }} mi{% endif %}</span>
+      </button>
+      {% endfor %}
+    </div>
+    <div class="day-panels">
+      {% for r in v.week_rows %}
+      <div class="day-detail t-{{ r.type_key }}" id="day-{{ r.iso }}" role="region" aria-label="{{ r.long_day }}"{% if r.iso != v.week_selected %} hidden{% endif %}>
+        <div class="dd-head">
+          <h3>{{ r.long_day }}{% if r.is_today %} <span class="muted">(today)</span>{% endif %}</h3>
+          {% if r.status_text %}<span class="badge {{ r.status }}">{{ r.status_text }}</span>{% endif %}
+        </div>
+        <p class="dd-plan"><span class="type-tag">{{ r.plain_label }}{% if r.edited %} *{% endif %}</span>{% if r.miles %} <strong>{{ r.miles }} mi</strong>{% endif %}{% if r.pace %} <span class="muted">&middot; target {{ r.pace }}/mi</span>{% endif %}</p>
+        {% if r.description %}<p class="muted small dd-desc">{{ r.description }}</p>{% endif %}
+        {% if r.actual %}
+          <p class="dd-did"><span class="muted">You did:</span> <a class="run-link" href="{{ url_for('log.log_page', run=r.run_id) }}#run-{{ r.run_id }}" title="Open this run in the Training Log">{{ r.actual }}</a></p>
+        {% elif r.status == 'missed' %}
+          <p class="dd-did muted">Nothing logged for this day.</p>
+        {% elif r.status in ('today', 'upcoming') and r.workout_id and r.type_key != 'rest' %}
+          <p class="dd-did muted">Not done yet.</p>
+        {% endif %}
+        {% if r.extras %}
+          <p class="dd-did small"><span class="muted">Also that day:</span>
+            {% for e in r.extras %}<a href="{{ url_for('log.log_page', run=e.run_id) }}#run-{{ e.run_id }}">{{ e.text }}</a>{% if not loop.last %}; {% endif %}{% endfor %}</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <p class="muted small">{{ v.week_totals }} <a href="{{ url_for('plan.plan_page') }}">Full week in the plan</a></p>
+    {% endif %}
+  </section>
+  </div>
+  </div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='runform.js') }}"></script>
+<script>
+/* Tap (or use the arrow keys on) a day to see that day's details. Only
+   convenience: the server already put today's details on the page. */
+(function () {
+  var strip = document.querySelector("[data-week-strip]");
+  if (!strip) return;
+  var chips = Array.prototype.slice.call(strip.querySelectorAll("[data-day]"));
+  function show(chip, focus) {
+    chips.forEach(function (c) {
+      var on = c === chip;
+      c.setAttribute("aria-pressed", on ? "true" : "false");
+      var panel = document.getElementById("day-" + c.getAttribute("data-day"));
+      if (panel) panel.hidden = !on;
+    });
+    if (focus) chip.focus();
+  }
+  chips.forEach(function (chip, i) {
+    chip.addEventListener("click", function () { show(chip, false); });
+    chip.addEventListener("keydown", function (event) {
+      var step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+      if (!step) return;
+      event.preventDefault();
+      show(chips[(i + step + chips.length) % chips.length], true);
+    });
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>{{ title }}</h1>
+  <section class="card narrow">
+    <p>{{ message }}</p>
+    {% if points %}<ul>{% for p in points %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+    <form method="post" action="{{ action }}" class="actions">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="button primary" type="submit">{{ button }}</button>
+      <a class="button" href="{{ cancel }}">{{ cancel_label or "Cancel" }}</a>
+    </form>
+  </section>
+{% endblock %}

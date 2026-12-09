@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block content %}
+{% if not v %}
+  <h1>Training Plan</h1>
+  <section class="card narrow">
+    {% if follow.kind == "none" %}
+    <p>You don't have a goal yet. Add a race (or a "maintain my fitness" goal) and your plan will be built for it.</p>
+    <p class="actions"><a class="button primary" href="/goals">Add a goal</a></p>
+    {% else %}
+    <p>You don't have a plan yet. {% if follow.line %}{{ follow.line }} {% endif %}Make sure a race result is on the Best Times page, then build your plan. It uses your fitness to set paces and takes about a second.</p>
+    <form method="post" action="{{ url_for('plan.generate') }}" class="actions">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="button primary" type="submit">Generate my plan</button>
+    </form>
+    {% endif %}
+  </section>
+{% else %}
+  <div class="title-row">
+    <h1>Training Plan</h1>
+    <span class="actions"><a class="button" href="{{ url_for('calendar.calendar_page') }}">Add to calendar</a> <a class="button" href="{{ url_for('plan.time_off') }}">Sick or traveling?</a>
+    <a class="button" href="{{ url_for('plan.rebuild') }}">Rebuild future plan</a></span>
+  </div>
+  {% if follow.line %}<p class="muted">{{ follow.line }} <a href="/goals">Goals</a></p>{% endif %}
+  {% if follow.note %}<p class="reminder" role="note">{{ follow.note }}</p>{% endif %}
+
+  <div class="week-nav">
+    {% if v.prev %}<a class="button" href="{{ url_for('plan.plan_page', week=v.prev) }}" aria-label="Previous week">◀ Prev</a>{% else %}<span class="button disabled">◀ Prev</span>{% endif %}
+    <form method="get" action="{{ url_for('plan.plan_page') }}" class="inline-form">
+      <label class="sr-only" for="week">Choose a week</label>
+      <select id="week" name="week" onchange="this.form.submit()">
+        {% for w in v.weeks %}
+          {% if loop.first or w.group != loop.previtem.group %}{% if not loop.first %}</optgroup>{% endif %}<optgroup label="{{ w.group }}">{% endif %}
+          <option value="{{ w.number }}"{% if w.selected %} selected{% endif %}>{{ w.label }}</option>
+          {% if loop.last %}</optgroup>{% endif %}
+        {% endfor %}
+      </select>
+      <noscript><button class="button" type="submit">Go</button></noscript>
+    </form>
+    {% if v.next %}<a class="button" href="{{ url_for('plan.plan_page', week=v.next) }}" aria-label="Next week">Next ▶</a>{% else %}<span class="button disabled">Next ▶</span>{% endif %}
+    {% if not v.is_current %}<a class="button" href="{{ url_for('plan.plan_page', week=v.current) }}">This week</a>{% endif %}
+  </div>
+
+  <section class="card">
+    <p class="week-heading">{{ v.summary }}</p>
+    {% if v.is_history %}
+      <p class="muted small">An earlier week: what you actually ran, whether or not it was part of a plan. Past weeks can't be edited here, but you can change a logged run with its Edit link.</p>
+    {% else %}
+      <p class="muted small">{{ v.setup_text }} <a href="{{ url_for('plan.setup', week_number=v.week_number) }}">Weekly setup…</a></p>
+      {% if v.pace_note %}<p class="muted small">{{ v.pace_note }}</p>{% endif %}
+    {% endif %}
+    <div class="table-scroll">
+      <table class="plan plan-days">
+        <thead>
+          <tr><th>Day</th><th>Workout</th><th class="num">Miles</th><th class="num">Target /mi</th><th>Status</th><th>What you did</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for r in v.rows %}
+          <tr class="t-{{ r.type_key }} {{ r.status }}{% if r.is_today %} is-today{% endif %}">
+            <td class="nowrap c-day">{% if r.is_today %}<span class="marker" aria-label="today">▶</span> {% endif %}{{ r.day }} <span class="muted">{{ r.date }}</span></td>
+            <td class="c-work">
+              <strong class="type-tag">{{ r.label }}{% if r.edited %} *{% endif %}</strong>
+              {% if r.description %}<div class="muted small">{{ r.description }}</div>{% endif %}
+              {% if r.fuel %}<div class="small fuel">{{ r.fuel }}</div>{% endif %}
+            </td>
+            <td class="num c-miles">{{ r.miles }}</td>
+            <td class="num c-pace">{{ r.pace }}</td>
+            <td class="status c-status">{{ r.status_text }}</td>
+            <td class="c-actual">{% if r.run_id %}<a class="run-link" href="{{ url_for('log.log_page', run=r.run_id) }}#run-{{ r.run_id }}" title="Open this run in the Training Log">{{ r.actual }}</a>{% else %}{{ r.actual }}{% endif %}{% if r.extras %}<div class="muted small">Also: {% for e in r.extras %}<a href="{{ url_for('log.log_page', run=e.run_id) }}#run-{{ e.run_id }}">{{ e.text }}</a>{% if not loop.last %}; {% endif %}{% endfor %}</div>{% endif %}</td>
+            <td class="row-actions nowrap c-actions">
+              {% if r.log_id %}<a href="{{ url_for('log.edit', log_id=r.log_id) }}">Edit run</a>{% endif %}
+              {% if r.workout_id %}
+                <a href="{{ url_for('plan.edit', workout_id=r.workout_id) }}">Edit</a>
+                <a href="{{ url_for('plan.swap', workout_id=r.workout_id) }}">Swap</a>
+                {% if r.status != 'rest' and r.status != 'done' %}<a href="{{ url_for('plan.rest', workout_id=r.workout_id) }}">Rest</a>{% endif %}
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if not v.is_history %}<p class="muted small">* = changed by you. Changed days are never overwritten when the plan is rebuilt.</p>{% endif %}
+  </section>
+{% endif %}
+{% endblock %}

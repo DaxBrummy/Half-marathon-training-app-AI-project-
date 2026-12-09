@@ -1,0 +1,5 @@
+{# A small round "?" that opens the VDOT explainer. `anchor` jumps to one
+   section of that page (see vdot.html for the ids). #}
+{% macro vdot_help(anchor="", label="What is the fitness score (VDOT)?") -%}
+<a class="help-link" href="{{ url_for('vdot.vdot_page') }}{% if anchor %}#{{ anchor }}{% endif %}" title="{{ label }}" aria-label="{{ label }}">?</a>
+{%- endmacro %}

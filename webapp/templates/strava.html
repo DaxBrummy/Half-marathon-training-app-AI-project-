@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Strava</h1>
+  <p class="muted">Bring your workouts in from Strava automatically. <b>Every</b> activity is added to your Training Log: runs as runs, weights, CrossFit, HIIT and Pilates as <b>Strength</b>, and rides, swims, walks, yoga, Strava's generic "Workout" and the rest as <b>Cross-training</b> (logged with their time and heart rate but no running miles). Only the workout closest to what your plan scheduled is counted for it and shown on the home page; the rest stay in the log. A planned cross-training or strength day counts as done when you have any workout recorded that day.</p>
+
+  <div class="grid even">
+  <section class="card">
+    <h2 class="card-title">Status</h2>
+    {% if v.state == 'connected' %}
+      <p><b class="ok-text">Connected</b>{% if v.athlete %} as {{ v.athlete }}{% endif %}.</p>
+      <p class="muted small">Last successful check: {{ v.last_text }}.{% if v.message %} {{ v.message }}{% endif %}</p>
+      <p class="muted small">{{ "Checks Strava about every 15 minutes while the app is running." if v.auto else "Automatic checking is paused." }}</p>
+      <div class="actions">
+        <form method="post" action="{{ url_for('strava.sync_now') }}" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button primary" type="submit">Sync now</button></form>
+        <form method="post" action="{{ url_for('strava.auto') }}" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="auto" value="{{ 0 if v.auto else 1 }}">
+          <button class="button" type="submit">{{ "Pause automatic sync" if v.auto else "Resume automatic sync" }}</button></form>
+        <form method="post" action="{{ url_for('strava.disconnect') }}" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button" type="submit">Disconnect</button></form>
+      </div>
+    {% elif v.state == 'reconnect' %}
+      <p><b class="bad-text">Needs to be connected again.</b></p>
+      <p class="muted small">{{ v.message }}</p>
+      <div class="actions"><a class="button primary" href="{{ url_for('strava.connect') }}">Connect to Strava</a></div>
+    {% elif v.state == 'ready' %}
+      <p>Your keys are saved. One more step: approve the connection on Strava.</p>
+      <div class="actions"><a class="button primary" href="{{ url_for('strava.connect') }}">Connect to Strava</a></div>
+    {% else %}
+      <p>Not set up yet. Follow the steps on the right (about 5 minutes, once).</p>
+    {% endif %}
+    <p class="muted small">What gets imported: runs, trail runs and virtual runs. Each is added to your log with its distance, moving time and average heart rate. Races (marked as a Race on Strava) count as races, and Strava's "Long run" marker is kept. Each new run feeds your fitness like any logged run, so the plan may update itself (see Plan Changes). <strong>Temperature:</strong> for each run the app takes the place and local time Strava recorded for the start and looks up the air temperature from Open-Meteo, a free weather-history service. Only a location rounded to about a mile and the date are sent; no name, no Strava data. This runs for new runs and for any Strava run from this week that has no temperature. A temperature you typed is never replaced. Treadmill runs (no GPS) get no temperature. The Log page asks you for one only if the lookup failed.</p>
+  </section>
+
+  <section class="card">
+    <h2 class="card-title">{{ "Your Strava keys" if v.has_keys else "Set up (once)" }}</h2>
+    <ol class="small">
+      <li>On a computer, sign in to Strava and open <b>strava.com/settings/api</b>.</li>
+      <li>Create an application (any name, such as "Run Planner"; any website, such as http://localhost; any picture). For <b>Authorization Callback Domain</b> type exactly <b>127.0.0.1</b>.</li>
+      <li>Copy the <b>Client ID</b> and <b>Client Secret</b> into the boxes below.</li>
+      <li>Press <b>Connect to Strava</b>, approve, and keep "View data about your activities" ticked. This must be done in a browser on the Mac that runs this app.</li>
+    </ol>
+    <form method="post" action="{{ url_for('strava.save_keys') }}" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="client_id">Client ID</label>
+      <input id="client_id" name="client_id" value="{{ v.client_id }}" inputmode="numeric" autocomplete="off">
+      <label for="client_secret">Client Secret{% if v.has_keys %} (leave blank to keep the saved one){% endif %}</label>
+      <input id="client_secret" name="client_secret" type="password" autocomplete="off" placeholder="{{ '••••••••••••' if v.has_keys else '' }}">
+      <label for="start_days">First sync: bring in runs from the last</label>
+      <select id="start_days" name="start_days">
+        {% for d in v.day_choices %}<option value="{{ d }}"{% if d == v.start_days %} selected{% endif %}>{{ d }} days</option>{% endfor %}
+      </select>
+      <div class="actions"><button class="button primary" type="submit">Save keys</button></div>
+    </form>
+    <p class="muted small">The keys and login are kept only in your data file on this Mac. They are included in backups made with "Back up now" and "Download a copy", so keep those files private. Strava lets you cancel the link at any time under Settings, My Apps.</p>
+  </section>
+  </div>
+{% endblock %}

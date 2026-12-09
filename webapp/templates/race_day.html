@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Race Day</h1>
+  {% if v.none %}
+  <section class="card"><p>{{ v.message }}</p>
+    <p class="actions"><a class="button primary" href="/goals">Open Goals</a></p></section>
+  {% else %}
+  {% if v.reminder %}<p class="reminder" role="note">{{ v.reminder }}</p>{% endif %}
+
+  <form method="get" class="card controls">
+    <label for="start">Start time</label>
+    <input id="start" name="start" value="{{ v.start_input }}" size="9">
+    <label for="temp">Expected temperature (°F)</label>
+    <input id="temp" name="temp" value="{{ v.temp_input }}" size="5">
+    <button class="button primary" type="submit">Update plan</button>
+  </form>
+  {% if v.error %}<p class="flash error" role="alert">{{ v.error }} Showing the default instead.</p>{% endif %}
+
+  <section class="card">
+    <h2 class="card-title">The day</h2>
+    <p>Start <strong>{{ v.start_clock }}</strong> · about {{ '%g' % v.plan.temp_f }}°F · {{ v.goal_label }} <strong>{{ v.goal_time }}</strong> ({{ v.goal_pace }}/mi) · finishing around <strong>{{ v.plan.finish_clock }}</strong></p>
+  </section>
+
+  <div class="grid even">
+    <section class="card">
+      <h2 class="card-title">Before the start</h2>
+      <ul class="timeline">
+        {% for when, what in v.plan.before %}
+          <li><span class="when">{{ when }}</span><span>{{ what }}</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+    <section class="card">
+      <h2 class="card-title">During the race</h2>
+      <ul class="timeline">
+        {% for g in v.plan.gels %}
+          <li><span class="when">{{ g.clock }}</span><span>Gel ({{ '%g' % v.gel_carbs }} g carbs) at minute {{ g.minute }}, around mile {{ '%g' % g.mile }}</span></li>
+        {% else %}
+          <li><span class="when"></span><span>No gels in this plan.</span></li>
+        {% endfor %}
+      </ul>
+      {% if v.drink_per_hour %}<p class="small">Sports drink at aid stations (about {{ v.drink_per_hour }} g carbs/hour from drink).</p>{% endif %}
+      <p class="small"><strong>Fluids:</strong> {{ v.plan.fluids_note }}</p>
+      <p class="small"><strong>Carbs:</strong> about {{ v.carbs_per_hour }} g/hour.</p>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2 class="card-title">Where this comes from</h2>
+    <p>{{ v.plan.based_on }}</p>
+  </section>
+
+  <div class="grid even">
+    <section class="card">
+      <h2 class="card-title">Tips</h2>
+      <ul class="plain">{% for tip in v.plan.tips %}<li>{{ tip }}</li>{% endfor %}</ul>
+    </section>
+    <section class="card">
+      <h2 class="card-title">Pack the night before</h2>
+      <ul class="plain checklist">{% for item in v.checklist %}<li><label><input type="checkbox"> {{ item }}</label></li>{% endfor %}</ul>
+    </section>
+  </div>
+  <p class="muted small">General guidance, not medical advice.</p>
+  {% endif %}
+{% endblock %}

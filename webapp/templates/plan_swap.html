@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>{{ heading }}</h1>
+  <section class="card narrow">
+    {% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="other">Swap with</label>
+      <select id="other" name="other">
+        <option value="">Choose a day…</option>
+        {% for c in choices %}<option value="{{ c.id }}">{{ c.label }}</option>{% endfor %}
+      </select>
+      <p class="muted small">The two days trade workouts. Both will be marked as changed by you.</p>
+      <div class="actions">
+        <button class="button primary" type="submit">Swap</button>
+        <a class="button" href="{{ back }}">Cancel</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}

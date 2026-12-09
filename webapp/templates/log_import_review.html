@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Review your {{ source }} runs</h1>
+  <p class="muted">{{ new_count }} new run{{ "s" if new_count != 1 else "" }} ({{ "%.0f"|format(new_miles) }} miles){% if dup_count %}, {{ dup_count }} already logged{% endif %}. Tick <strong>Skip</strong> for anything you don't want, and set the type: mark real races as <strong>Race</strong> so they count toward your fitness score. Nothing is saved until you press the button.</p>
+  <form method="post" class="card">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="table-scroll">
+      <table class="plan">
+        <thead><tr><th>Skip</th><th>Date</th><th>Run</th><th class="num">Miles</th><th class="num">Time</th><th class="num">Pace /mi</th><th class="num">HR</th><th class="num">Temp &deg;F</th><th>Type</th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+          <tr{% if r.duplicate %} class="rest"{% endif %}>
+            {% if r.duplicate %}
+            <td class="muted small" colspan="2">Already logged &middot; {{ r.date }}</td>
+            {% else %}
+            <td><input type="checkbox" name="skip_{{ r.index }}" value="1" aria-label="Skip this run"></td>
+            <td class="nowrap">{{ r.date }}</td>
+            {% endif %}
+            <td>{{ r.title or "—" }}</td>
+            <td class="num">{{ "%.2f"|format(r.miles) }}</td>
+            <td class="num">{{ r.seconds // 3600 }}:{{ "%02d"|format(r.seconds % 3600 // 60) }}:{{ "%02d"|format(r.seconds % 60) }}</td>
+            <td class="num">{{ r.pace }}</td>
+            <td class="num">{{ r.hr or "" }}</td>
+            <td class="num">{% if r.temp is not none %}{{ "%g"|format(r.temp) }}{% endif %}</td>
+            <td>{% if not r.duplicate %}<select name="type_{{ r.index }}" aria-label="Workout type">{% for key, label in types %}{% if key in ("easy","long","tempo","intervals","race") %}<option value="{{ key }}"{% if key == r.type %} selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}</select>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="actions">
+      <button class="button primary" type="submit">Add these runs</button>
+      <a class="button" href="{{ url_for('log.import_file') }}">Start over</a>
+    </div>
+  </form>
+{% endblock %}

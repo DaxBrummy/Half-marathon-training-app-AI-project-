@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% from "_help.html" import vdot_help %}
+{% block content %}
+  <h1>Best Times &amp; Fitness</h1>
+  <p class="muted">Add recent race results or hard time trials. The more results you add, the better your pace targets get.</p>
+
+  <section class="card">
+    <h2 class="card-title">Add a result</h2>
+    {% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field-row">
+        <div class="field"><label for="distance">Distance</label>
+          <select id="distance" name="distance">
+            {% for name in d.distances %}<option{% if name == v.distance %} selected{% endif %}>{{ name }}</option>{% endfor %}
+          </select></div>
+        <div class="field"><label for="time">Time (H:MM:SS or MM:SS)</label>
+          <input id="time" name="time" value="{{ v.time }}" size="10"></div>
+        <div class="field"><label for="date">Date (YYYY-MM-DD)</label>
+          <input id="date" name="date" value="{{ v.date }}" size="12"></div>
+        <div class="field"><label for="temp">Temp (&deg;F, optional)</label>
+          <input id="temp" name="temp" value="{{ v.temp }}" inputmode="decimal" size="6" autocomplete="off"></div>
+        <div class="field grow"><label for="notes">Notes (optional)</label>
+          <input id="notes" name="notes" value="{{ v.notes }}" class="wide"></div>
+      </div>
+      <p class="muted small">If the race was hotter than {{ ideal_range()[1] }} F or colder than {{ ideal_range()[0] }} F, enter the temperature: it counts as the time you could have run in ideal weather. Your real time stays as entered.</p>
+      <div class="actions"><button class="button primary" type="submit">Add result</button></div>
+    </form>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2 class="card-title">Your results</h2>
+      {% if d.rows %}
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Date</th><th>Distance</th><th class="num">Time</th><th class="num">Pace /mi</th><th class="num">Predicted half</th><th></th></tr></thead>
+          <tbody>
+            {% for r in d.rows %}
+            <tr>
+              <td class="nowrap">{{ r.date }}</td><td>{{ r.distance }}{% if r.weather %}<div class="small weather-note">{{ r.weather }}</div>{% endif %}{% if r.notes %}<div class="muted small">{{ r.notes }}</div>{% endif %}</td>
+              <td class="num">{{ r.time }}</td><td class="num">{{ r.pace }}</td><td class="num">{{ r.half }}</td>
+              <td class="row-actions"><a href="{{ url_for('besttimes.delete', result_id=r.id) }}">Delete</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <p class="muted">No results yet. Add one above to get your fitness score and paces.</p>
+      {% endif %}
+    </section>
+
+    <div>
+      <section class="card">
+        <h2 class="card-title">Your fitness</h2>
+        {% if d.summary.has_data %}
+        <dl class="facts">
+          <dt>Fitness score (VDOT) {{ vdot_help() }}</dt><dd class="strong">{{ d.summary.vdot }}</dd>
+          <dt>Based on</dt><dd>{{ d.summary.based_on }}</dd>
+          <dt>Predicted {{ d.summary.predicted_label }}</dt><dd class="strong">{{ d.summary.predicted }}</dd>
+          <dt>Goal</dt><dd>{{ d.summary.goal }}</dd>
+          <dt>Gap to goal</dt><dd class="strong">{{ d.summary.gap }}</dd>
+        </dl>
+        {% else %}
+          <p>Add a race result to see your fitness score, predicted race time, and training paces. <a href="{{ url_for('vdot.vdot_page') }}">What is the fitness score?</a></p>
+          <p class="muted">Goal: {{ d.summary.goal }}</p>
+        {% endif %}
+      </section>
+      <section class="card estimate-card" id="estimate">
+        <h2 class="card-title">Tempo runs and your fitness <span class="pill estimate-pill">Used in your plan</span></h2>
+        {% set e = d.estimate %}
+        {% if e.has_estimate %}
+        <dl class="facts">
+          <dt>Fitness score in use {{ vdot_help("picks", "How the app picks your fitness score") }}</dt><dd class="strong">{{ e.vdot }}</dd>
+          {% if e.race_vdot %}<dt>From race results</dt><dd>{{ e.race_vdot }}</dd>{% endif %}
+          <dt>From tempo runs alone {{ vdot_help("tempo", "How tempo runs are turned into a fitness score") }}</dt><dd>{{ e.estimate }} <span class="muted small">({{ "fair" if e.confidence == "fair" else "low" }} confidence)</span></dd>
+          {% if e.predicted %}<dt>Predicted {{ e.race_name }}</dt><dd class="strong">{{ e.predicted }}</dd>{% endif %}
+        </dl>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Tempo run</th><th class="num">Distance</th><th class="num">Time</th><th class="num">Pace /mi</th><th class="num">Implies VDOT {{ vdot_help("tempo", "How a tempo run is turned into a fitness score") }}</th></tr></thead>
+            <tbody>{% for r in e.runs %}<tr><td class="nowrap">{{ r.date }}</td><td class="num">{{ r.miles }} mi</td><td class="num">{{ r.time }}</td><td class="num">{{ r.pace }}{% if r.weather %}<div class="small weather-note">{{ r.weather }}</div>{% endif %}</td><td class="num">{{ r.vdot }}</td></tr>{% endfor %}</tbody>
+          </table>
+        </div>
+        {% for note in e.notes %}<p class="small">{{ note }}</p>{% endfor %}
+        {% else %}
+          <p class="muted">Log tempo runs (at least 2 miles and 15 minutes) and your fitness score, predicted time and plan will follow them between races. Only tempo runs from the last {{ e.window_weeks }} weeks, since your newest race, count.</p>
+        {% endif %}
+        {% if e.easy_text %}<p class="small"><strong>Easy-pace check:</strong> {{ e.easy_text }}</p>{% endif %}
+        <p class="muted small">Race results always take over: add a new one above and older tempo runs stop counting. The plan follows your fitness on its own; every change is logged on the Plan Changes page, where you can revert it.</p>
+      </section>
+      <section class="card">
+        <h2 class="card-title">Training paces {{ vdot_help("paces", "Where your training paces come from") }}</h2>
+        {% if d.paces %}
+          <dl class="facts">
+            {% for label, value in d.paces %}<dt>{{ label }}</dt><dd>{{ value }} /mi</dd>{% endfor %}
+          </dl>
+        {% else %}<p class="muted">Paces appear once you add a result.</p>{% endif %}
+      </section>
+    </div>
+  </div>
+{% endblock %}

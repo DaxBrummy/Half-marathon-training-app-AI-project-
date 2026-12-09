@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Edit workout</h1>
+  <section class="card">
+    {% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% include "_run_form.html" %}
+      <div class="actions">
+        <button class="button primary" type="submit">Save changes</button>
+        <a class="button" href="{{ url_for('log.log_page') }}">Cancel</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='runform.js') }}"></script>{% include "_pace_script.html" %}{% endblock %}

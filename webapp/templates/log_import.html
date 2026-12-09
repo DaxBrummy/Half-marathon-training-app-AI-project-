@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Add past runs</h1>
+  <p><a class="button" href="{{ url_for('log.import_file') }}">Import from Strava, Garmin or Apple Health</a></p>
+  <p class="muted">Paste runs from the last year (or any time) so your history is complete. One run per line: <strong>date, type, miles, time</strong>, then optionally heart rate and notes.</p>
+  <section class="card">
+    {% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="runs">Your runs</label>
+      <textarea id="runs" name="runs" rows="12" class="wide" spellcheck="false" placeholder="2026-03-14, easy, 5.2, 48:30
+2026-03-16, tempo, 6, 52:10, 162
+2026-04-11, race, 6.2, 51:05, 171, spring 10K">{{ text }}</textarea>
+    <p class="muted small">Types: easy, long, tempo, intervals, race, cross, strength. Times are H:MM:SS or MM:SS. Up to {{ limit }} lines at a time. If any line has a problem, nothing is saved, so you can fix it and paste again. Runs already logged are skipped.</p>
+      <div class="actions"><button class="button primary" type="submit">Add runs</button>
+        <a class="button" href="{{ url_for('log.log_page') }}">Cancel</a></div>
+    </form>
+  </section>
+  <section class="card">
+    <h2 class="card-title">How past runs are used</h2>
+    <ul class="plain">
+      <li><strong>Fitness score:</strong> runs logged as "race" count like Best Times results, so an old 10K or half raises or lowers your score.</li>
+      <li><strong>Training mileage:</strong> a new plan or maintenance goal starts from your average of the last four full weeks.</li>
+      <li><strong>Plan:</strong> the plan updates its paces on its own when your fitness changes (see the Plan Changes tab, where you can revert it); Rebuild future plan applies everything right away.</li>
+    </ul>
+  </section>
+{% endblock %}

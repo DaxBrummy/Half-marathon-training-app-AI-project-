@@ -1,0 +1,127 @@
+# Run Planner
+
+A personal running app that runs on your own computer (Python, Flask, SQLite,
+plain HTML/CSS/JavaScript). It builds a training plan for a race (or for
+general fitness), tracks your runs and fueling, predicts your finish time,
+and suggests plan changes that you approve or reject. Nothing leaves your
+computer unless you turn on phone access yourself.
+
+All your data is one file, `half_marathon.db`, in this folder. (The file and
+folder names still say "half marathon" from the first version; the app itself
+handles any race distance.)
+
+## Run it
+
+First time, from this folder in Terminal:
+
+    chmod +x start.command autostart.sh
+    xattr -d com.apple.quarantine start.command autostart.sh 2>/dev/null
+
+Then either:
+
+* double-click `start.command` (it sets itself up on the first run), or
+* `./autostart.sh install` to start it at every login with no window.
+  Look at `./autostart.sh status` or `./autostart.sh logs` if it seems off;
+  `./autostart.sh uninstall` removes it (your data is not touched).
+
+The app answers at http://127.0.0.1:8765 and listens on this computer only.
+After changing the code, restart the background copy with:
+
+    launchctl kickstart -k gui/$(id -u)/com.runplanner.app
+
+Run the tests with:
+
+    python3 -m unittest discover -s tests -t .
+
+## The pages
+
+| Page | What it does |
+|---|---|
+| Dashboard | Today's workout (with a quick log), countdown, race outlook, plan suggestions waiting, and the week once: tap a day tile to see that day's plan, what you did and any extra workouts |
+| Goals | Your races or fitness goals; one is current, others are next or past |
+| Plan | The full training plan; edit, swap or rest any day, set each week's long-run day, time off (sick or travelling), undo, rebuild, calendar export |
+| Training Log | Browse your past runs (totals, search, filter by type or period, sort, jump from the Plan to any run); add a run by hand (one tidy row of same-sized boxes; choosing Strength hides distance, temperature and pace and calls the time "Duration") or import from Strava, Garmin, Apple Health or a CSV |
+| Weekly Review | Look back at any week: planned vs done, EVERY workout you did (runs, cross-training, strength, anything else from Strava), totals, how it compares with the 4 weeks before, 8-week and monthly miles, long-run progression, predicted time and a best-times history |
+| Strava (link on Training Log) | Connect once and workouts are added automatically about every 15 minutes; Sync now, pause or disconnect |
+| Fueling | **Your fueling goal** (grams of carbs per hour, 30 to 100; 60 until you change it) at the top, with a choice of working up to it gradually or using it on every long run; recommended fueling for upcoming long runs built around that goal (the race-day plan and the fueling chart follow it too); any single upcoming run can be given its own amount by hand (it shows on the Plan page and Dashboard too, and **Back to the plan's amount** undoes it); log what you ate and drank and how your stomach felt |
+| Best Times | Race results and PBs (with an optional race temperature). They set your fitness score (VDOT), your paces and your predicted finish. The round **?** next to the fitness score opens **What is VDOT?** |
+| What is VDOT? | (Reached from the **?** links on the Dashboard and Best Times; no tab of its own.) What the fitness score is, the four-step calculation worked through with your own result, how the app picks your score from races and tempo runs, what it is used for, what it can't tell you, and a table of scores against race times |
+| Plan Changes | The plan updates itself (new fitness, missed workouts, a heart-rate rise). Each change is logged here and can be reverted |
+| Charts | Weekly mileage, pace trend, predicted time, fueling. Hover or click for details; each chart also has a picture fallback. The pace trend zooms in on where most of your runs are (never slower than 15:30 per mile, with no limit on the fast side, so it stretches up as you get quicker); slow runs far outside your usual pace are left off and listed under the chart with an **Outliers** button, and the goal pace is drawn only when it falls inside the zoomed range |
+| Race Day | Race-morning timeline with clock times and a checklist |
+| Backup | Backup now, download, CSV export, restore, health check |
+
+## How it works, briefly
+
+* Fitness comes from your race results (and tempo runs): a VDOT score drives
+  every pace and the finish-time prediction.
+* The plan is built in phases with cutback weeks. Past, edited and completed
+  days are frozen and never changed automatically.
+* Temperature: enter a run's or race's temperature (degrees F) and a
+  day outside the ideal range (`IDEAL_LOW_F` to `IDEAL_HIGH_F` in `weather_adjust.py`; the pages
+  quote whatever it is set to) is counted at the pace you could have run in ideal weather. Nothing is changed in what you logged; only the
+  fitness score, tempo-run evidence and easy-pace check use the adjusted
+  pace. Leave it blank for a treadmill or a comfortable day.
+* Faster paces week by week: the plan nudges each week's target paces a
+  little faster than the last, sized by the gap between your predicted race
+  time and your goal, and capped for safety (at most 1% faster per week,
+  10% in total; easy and long runs get half the speed-up; cutback, taper,
+  race and time-off weeks hold steady). The Plan tab says how much faster the
+  current week is. Real results always reset it (`pace_progress.py`).
+* Strava: after a one-time setup on the Strava page the app checks Strava
+  about every 15 minutes and adds **every** activity to the Training Log: runs
+  as runs, weights, CrossFit, HIIT and Pilates as Strength, and rides, swims,
+  walks, yoga, Strava's generic "Workout" and the rest as Cross-training (no
+  running miles). Only the workout closest to
+  what the plan scheduled counts for it and shows on the home page; a planned
+  cross-training or strength day is done when you have any workout recorded
+  that day. Run temperatures are looked up from weather data. Nothing is added
+  twice, and a workout you delete does not come back.
+* The plan changes itself: when your fitness changes, you miss several runs,
+  or your easy-run heart rate climbs, the app makes the change (new paces, an
+  easier week) and records it on the Plan Changes page with what and why. The
+  Dashboard tells you when it has changed; **Revert** on that page puts the
+  plan back exactly as it was (and the change is not made again). Only the
+  latest 20 changes can be reverted. Temperature: runs from 45 F to 75 F are
+  never adjusted.
+
+## Backups
+
+A backup is made automatically about once a week while the app is running, in
+`~/HalfMarathonBackupsWeb` (the newest 10 are kept). The Backup page also lets
+you download your data or restore an older copy; restoring makes a safety copy
+first. To move to a new computer, copy `half_marathon.db` (or a backup file)
+into the project folder.
+
+## Phone access (optional, private)
+
+1. Install Tailscale on the Mac and the phone and sign both in to the same account.
+2. Run `./autostart.sh phone-on`. It prints an `https://<your-mac>.ts.net/`
+   address to open on the phone.
+3. Turn it off with `./autostart.sh phone-off`.
+
+Only your own Tailscale devices can reach it; the app itself still listens
+only on this Mac. The Mac has to be awake.
+
+## Code map
+
+* Logic, no web code, all tested: `fitness.py` `run_estimate.py` `results.py`
+  `goals.py` `plan_generator.py` `pace_progress.py` `plan_store.py` `planedit.py` `timeoff.py`
+  `runlog.py` `fuellog.py` `fueling.py` `proposals.py` `plan_changes.py` `dashboard.py`
+  `charts.py` `chart_spec.py` `weekly_review.py` `vdot_explainer.py` `raceday.py` `reminders.py` `ics.py` `weather_adjust.py`
+  `activity_import.py` `strava_sync.py` `backup.py` `config.py` `db.py`
+* Drawing: `chart_draw.py` (matplotlib pictures), `webapp/static/charts.js`
+  (the interactive charts); `webapp/static/runform.js` (the Strength switch on
+  the workout forms)
+* Pages: `webapp/` (routes in `*_views.py`, HTML in `webapp/templates/`,
+  styles in `webapp/static/style.css`)
+* Start-up and service helpers: `main.py` `service_setup.py` `start.command`
+  `autostart.sh`
+* Tests: `tests/`
+
+For a guided tour of every file, see the Run Planner Code Guide PDF; for the
+programming ideas behind it, the Programming Concepts Guide PDF.
+
+## Note
+
+Training and fueling advice is general guidance, not medical advice.

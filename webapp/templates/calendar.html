@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Add your runs to a calendar</h1>
+  <p class="muted">Download a week of planned runs as a calendar file and open it in Apple Calendar, Google Calendar or Outlook. If the plan changes, download the week again: the same events are updated rather than doubled.</p>
+  <div class="split">
+  <section class="card">
+    <h2 class="card-title">Add a week</h2>
+    {% if weeks %}
+    <form method="get" action="{{ url_for('calendar.week_file') }}" class="form">
+      <label for="start">Week</label>
+      <select id="start" name="start">
+        {% for w in weeks %}<option value="{{ w.start }}"{% if w.this_week %} selected{% endif %}>{{ w.label }} ({{ w.count }} workout{{ "s" if w.count != 1 else "" }}){% if w.this_week %} · this week{% endif %}{% if w.added %} · already added{% endif %}</option>{% endfor %}
+      </select>
+      <div class="actions"><button class="button primary" type="submit">Download week (.ics)</button></div>
+    </form>
+    <p class="muted small">Only workouts from today onward are included. Days that turned into rest days after you added them aren't removed from your calendar automatically; delete those by hand.</p>
+    {% else %}<p class="muted">There are no upcoming planned workouts. Build a plan on the Plan page first.</p>{% endif %}
+
+    <h2 class="card-title spaced">How to open the file</h2>
+    <ul class="plain">
+      <li><strong>Mac / iPhone:</strong> open the downloaded file; Calendar asks which calendar to add the events to.</li>
+      <li><strong>Google Calendar:</strong> calendar.google.com &rarr; Settings &rarr; Import &amp; export &rarr; Import.</li>
+      <li><strong>Outlook:</strong> File &rarr; Open &amp; Export &rarr; Import/Export, or just open the file.</li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2 class="card-title">Settings</h2>
+    <form method="post" action="{{ url_for('calendar.settings') }}" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="time">Usual start time for runs (24-hour, like 06:30)</label>
+      <input id="time" name="time" value="{{ s.time }}" size="6" autocomplete="off">
+      <label class="choice"><input type="checkbox" name="reminder" value="1"{% if s.reminder %} checked{% endif %}> Remind me on the dashboard to add each new week</label>
+      <div class="actions"><button class="button" type="submit">Save</button></div>
+    </form>
+
+    <h2 class="card-title spaced">Optional: a calendar that updates itself</h2>
+    <p class="muted small">Calendar apps can subscribe to an address and re-check it, so changes arrive on their own. This only works for an app that can reach this computer: Calendar on this Mac, in an <em>On My Mac</em> calendar (File &rarr; New Calendar Subscription). Google Calendar and iCloud check from their own servers and cannot reach a private app, and an On My Mac calendar does not sync to your phone.</p>
+    <p class="small"><a href="{{ feed_webcal }}">Subscribe on this Mac</a><br><span class="muted">Address: {{ feed_http }}</span></p>
+  </section>
+  </div>
+{% endblock %}

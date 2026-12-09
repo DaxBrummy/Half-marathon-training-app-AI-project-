@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_chart_parts.html" import chart_card, chart_dialog %}
+{% block content %}
+  <h1>Charts</h1>
+  <p class="muted">How your training is going. Hover over a chart for details, or press Expand for a bigger view with summary numbers. Blue is what you did; grey and dashed lines are the plan and your goal.</p>
+  <div class="chart-grid">
+  {% for spec in specs %}
+    {{ chart_card(spec, tables[spec.id],
+                  url_for('charts.chart_image', name=spec.id, theme='light', v=stamp),
+                  url_for('charts.chart_image', name=spec.id, theme='dark', v=stamp),
+                  alts[spec.id]) }}
+  {% endfor %}
+  </div>
+
+  {{ chart_dialog() }}
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='charts.js') }}?v={{ stamp }}" defer></script>
+{% endblock %}

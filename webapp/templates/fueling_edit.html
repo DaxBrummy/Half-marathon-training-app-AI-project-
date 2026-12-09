@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Fueling</h1>
+  <section class="card">
+    <h2 class="card-title">Editing fueling log</h2>
+    <p><strong>{{ run_label }}</strong> <span class="muted small">(the run can't be changed; delete the log and add a new one instead)</span></p>
+    {% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" id="run-seconds" value="{{ seconds }}">
+      {% include "_fuel_form.html" %}
+      <div class="actions">
+        <button class="button primary" type="submit">Save changes</button>
+        <a class="button" href="{{ url_for('fueling.fueling_page') }}#history">Cancel</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}
+{% block scripts %}{% include "_fuel_script.html" %}{% endblock %}

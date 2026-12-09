@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Sick, traveling or taking a break</h1>
+  <p class="muted">Tell the plan which days you can't train. Those days become rest days, and afterwards the plan eases you back in with shorter, easier runs instead of jumping to where it was. Missed miles aren't made up.</p>
+  <div class="split">
+  <section class="card">
+    {% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <fieldset class="choices">
+        <legend>What's going on?</legend>
+        {% for key, k in kinds.items() %}
+        <label class="choice"><input type="radio" name="kind" value="{{ key }}"{% if f.kind == key %} checked{% endif %}> {{ k.label }}</label>
+        {% endfor %}
+      </fieldset>
+      <label for="start">First day off (YYYY-MM-DD)</label>
+      <input id="start" name="start" value="{{ f.start }}" autocomplete="off">
+      <label for="end">Last day off</label>
+      <input id="end" name="end" value="{{ f.end }}" autocomplete="off">
+      <p class="muted small">Already better? Put the days you were off (they can be up to two weeks ago) and the plan will ease you back from tomorrow. Races are never removed from the plan.</p>
+      <div class="actions"><button class="button primary" type="submit">Update my plan</button>
+        <a class="button" href="{{ url_for('plan.plan_page') }}">Cancel</a></div>
+    </form>
+  </section>
+  <section class="card">
+    <h2 class="card-title">Current and upcoming time off</h2>
+    {% if periods %}
+    <ul class="plain">
+      {% for p in periods %}
+      <li>{{ p.text }}
+        <form method="post" action="{{ url_for('plan.time_off_cancel', period_id=p.id) }}" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button" type="submit">Remove</button>
+        </form></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">Nothing marked.</p>{% endif %}
+    <p class="muted small">Removing a period puts those days back in the plan. If you change your mind about an update, the Undo bar on the Plan page brings the previous plan back for two weeks.</p>
+  </section>
+  </div>
+{% endblock %}

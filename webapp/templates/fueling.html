@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block content %}
+  <h1>Fueling</h1>
+  <p class="muted">{{ h.summary }}</p>
+
+  <section class="card" id="goal">
+    <h2 class="card-title">Your fueling goal</h2>
+    <p class="muted small">How many grams of carbohydrate per hour you want to be taking on your long runs. The plans below are built around it. Change it whenever your goal changes.</p>
+    {% if goal_error %}<p class="flash error" role="alert">{{ goal_error }}</p>{% endif %}
+    <form method="post" action="{{ url_for('fueling.save_goal') }}" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field-row goal-row">
+        <div class="field"><label for="goal-input">Goal (g of carbs per hour)</label>
+          <input id="goal-input" name="goal" value="{{ gf.goal }}" inputmode="numeric" size="6" autocomplete="off" aria-describedby="goal-help"></div>
+        <fieldset class="choices">
+          <legend>How should the plan use it?</legend>
+          {% for key, label in h.goal.modes %}
+          <label class="choice"><input type="radio" name="mode" value="{{ key }}"{% if gf.mode == key %} checked{% endif %}> {{ label }}{% if key == 'gradual' %} (recommended){% endif %}</label>
+          {% endfor %}
+        </fieldset>
+      </div>
+      <p id="goal-help" class="muted small">
+        <strong>Gradually:</strong> start at 50 g/h (or the goal, if that is lower) and step up toward the goal after two runs in a row that felt fine, so your stomach has time to adjust. A run under 105 minutes stays at or below 50 g/h.
+        <strong>On every long run:</strong> every run of 75 minutes or more is planned at the goal right away.
+        Races are planned the same way.
+      </p>
+      <p class="live-stat" id="goal-example" data-gel="{{ h.goal.gel }}" aria-live="polite">{{ h.goal.example }}</p>
+      <p class="muted" id="goal-status">{{ h.goal.status }}</p>
+      {% if h.goal.high %}<p class="muted small">Above 60 g/h takes practice: your gut gets used to carbs over weeks of long runs, so build up gradually and log how you feel. This is general guidance, not medical advice.</p>{% endif %}
+      <div class="actions"><button class="button primary" type="submit">Save goal</button>
+        {% if h.goal.is_default %}<span class="muted small">Using the standard 60 g/h until you save your own.</span>{% endif %}</div>
+    </form>
+  </section>
+
+  <section class="card" id="plan">
+    <h2 class="card-title">Recommended plan for your upcoming long runs</h2>
+    {% if h.plans %}
+      <p class="muted small">Built around your goal of {{ h.goal.value }} g/h
+        ({% if h.goal.mode == 'exact' %}used on every long run{% else %}worked up to gradually{% endif %}).
+        {% if h.goal.mode == 'gradual' %}They adjust from the fueling logs you save after each run.{% else %}Your fueling logs are used for gel timing and sizes.{% endif %}</p>
+      {% for p in h.plans %}
+      <details class="plan-item" id="plan-{{ p.iso }}"{% if (open_date and p.iso == open_date) or (not open_date and loop.first) %} open{% endif %}>
+        <summary>
+          <span class="plan-date nowrap">{{ p.date }}</span>
+          <span class="plan-run nowrap">{{ p.run }}</span>
+          <span class="plan-line">{{ p.headline }}</span>
+        </summary>
+        <div class="plan-detail">
+          <p>{{ p.reason }}</p>
+          {% if not p.water_only %}
+          <dl class="facts">
+            <dt>Target</dt><dd>about {{ p.target }}</dd>
+            {% if p.gels %}<dt>Gels</dt><dd>{{ p.gels }}</dd>{% endif %}
+            {% if p.drink %}<dt>Sports drink</dt><dd>{{ p.drink }}</dd>{% endif %}
+            <dt>Fluids</dt><dd>{{ p.fluids }}</dd>
+            <dt>You'd get</dt><dd>{{ p.achieved }}</dd>
+          </dl>
+          {% if p.last_note %}<p class="muted">{{ p.last_note }}</p>{% endif %}
+          <ul class="tips">{% for tip in p.tips %}<li>{{ tip }}</li>{% endfor %}</ul>
+          <form method="post" action="{{ url_for('fueling.save_override') }}" class="override-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="date" value="{{ p.iso }}">
+            <label for="ov-{{ p.iso }}">Use a different amount for this run only (g of carbs per hour)</label>
+            <div class="override-row">
+              <input id="ov-{{ p.iso }}" name="amount" value="{% if ov and ov.date == p.iso %}{{ ov.text }}{% elif p.override %}{{ p.override }}{% endif %}" inputmode="numeric" size="5" autocomplete="off" placeholder="{{ p.plan_amount }}" aria-describedby="ov-help-{{ p.iso }}">
+              <button class="button" type="submit">Use this amount</button>
+              {% if p.override %}<button class="button" type="submit" name="reset" value="1">Back to the plan's amount</button>{% endif %}
+            </div>
+            {% if ov and ov.date == p.iso %}<p class="flash error" role="alert">{{ ov.message }}</p>{% endif %}
+            <p id="ov-help-{{ p.iso }}" class="muted small">{% if p.override %}You set this run by hand. The plan would use {{ p.plan_amount }} g/h.{% else %}Optional. The plan uses {{ p.plan_amount }} g/h. Anything from {{ p.override_min }} to {{ p.override_max }} is accepted, and only this run changes.{% endif %}</p>
+          </form>
+          <p class="muted small">General guidance, not medical advice.</p>
+          {% endif %}
+        </div>
+      </details>
+      {% endfor %}
+
+    {% else %}
+      <p class="muted">No upcoming runs of 75+ minutes yet. They appear here as your plan's long runs get longer.</p>
+    {% endif %}
+    {% if h.stale_overrides %}
+    <div class="stale-overrides">
+      <p class="muted small">These saved amounts no longer match a long run (it moved, got shorter or was changed):</p>
+      <ul class="plain">
+        {% for o in h.stale_overrides %}
+        <li>{{ o.date }}: {{ o.amount }} g/h
+          <form method="post" action="{{ url_for('fueling.remove_stale_override', run_date=o.date) }}" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="button" type="submit">Remove</button>
+          </form></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="card" id="log">
+    <h2 class="card-title">Log fueling for a run</h2>
+    {% if error %}<p class="flash error" role="alert">{{ error }}</p>{% endif %}
+    {% if h.run_choices %}
+    <form method="post" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field"><label for="run">Which run?</label>
+        <select id="run" name="run">
+          {% for c in h.run_choices %}<option value="{{ c.id }}" data-seconds="{{ c.seconds }}"{% if c.id|string == v.run %} selected{% endif %}>{{ c.label }}</option>{% endfor %}
+        </select></div>
+      {% include "_fuel_form.html" %}
+      <div class="actions"><button class="button primary" type="submit">Save fueling log</button></div>
+    </form>
+    {% else %}
+      <p class="muted">Nothing to fuel yet: log a long run (or any run of 75+ minutes) on the <a href="{{ url_for('log.log_page') }}">Training Log</a> page first.</p>
+    {% endif %}
+  </section>
+
+  <section class="card" id="history">
+    <h2 class="card-title">History</h2>
+    {% if h.rows %}
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Date</th><th>Run</th><th>What you used</th><th class="num">Carbs /hr</th><th class="num">Fluids</th><th>Stomach</th><th>Product</th><th>Notes</th><th></th></tr></thead>
+        <tbody>
+          {% for r in h.rows %}
+          <tr>
+            <td class="nowrap">{{ r.date }}</td><td class="nowrap">{{ r.run }}</td><td>{{ r.fuel }}</td>
+            <td class="num">{{ r.carbs }}</td><td class="num">{{ r.fluids }}</td>
+            <td><span class="gi gi-{{ r.gi }}">{{ r.stomach }}</span></td>
+            <td>{{ r.product }}</td><td>{{ r.notes }}</td>
+            <td class="row-actions nowrap">
+              <a href="{{ url_for('fueling.edit', log_id=r.id) }}">Edit</a>
+              <a href="{{ url_for('fueling.delete', log_id=r.id) }}">Delete</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="muted">No fueling logged yet. Your first log will appear here.</p>
+    {% endif %}
+  </section>
+{% endblock %}
+{% block scripts %}{% include "_goal_script.html" %}{% if h.run_choices %}{% include "_fuel_script.html" %}{% endif %}{% endblock %}

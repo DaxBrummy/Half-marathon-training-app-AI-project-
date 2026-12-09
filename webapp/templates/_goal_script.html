@@ -1,0 +1,24 @@
+<script>
+/* Shows what the goal means for a 2-hour run while you type. Only a
+   convenience: the server checks the number again when you save. */
+(function () {
+  var box = document.getElementById("goal-input");
+  var out = document.getElementById("goal-example");
+  if (!box || !out) return;
+  var gel = Number(out.getAttribute("data-gel")) || 25;
+  var low = {{ h.goal.min }}, high = {{ h.goal.max }};
+  var saved = out.textContent;
+  function update() {
+    var text = box.value.trim();
+    var goal = Number(text);
+    if (text === box.getAttribute("value")) { out.textContent = saved; return; }
+    if (text === "" || !isFinite(goal) || goal % 1 !== 0 || goal < low || goal > high) {
+      out.textContent = ""; return;
+    }
+    var total = goal * 2;
+    out.textContent = "At " + goal + " g/h, a 2-hour run takes about " + total +
+      " g of carbs, roughly " + Math.round(total / gel) + " gels of " + gel + " g.";
+  }
+  box.addEventListener("input", update);
+})();
+</script>

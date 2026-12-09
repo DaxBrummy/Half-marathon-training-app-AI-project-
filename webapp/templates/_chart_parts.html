@@ -1,0 +1,76 @@
+{# Pieces shared by every page that draws charts with static/charts.js:
+   the chart card, and the big "expand" dialog (one per page). #}
+{% macro chart_card(spec, table, png_light=None, png_dark=None, alt="") %}
+{% set name = spec.id %}
+    <section class="card chart-card" aria-labelledby="c-{{ name }}" data-chart="{{ name }}">
+      <div class="chart-head">
+        <h2 id="c-{{ name }}" class="card-title">{{ spec.title }}</h2>
+        <button type="button" class="chart-expand" data-expand hidden aria-label="Expand {{ spec.title }}">Expand <span aria-hidden="true">&#x2922;</span></button>
+      </div>
+      <script type="application/json">{{ spec|tojson }}</script>
+      <div class="chart-plot" data-plot>
+        <noscript>
+          {% if png_light %}
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="{{ png_dark }}">
+            <img src="{{ png_light }}" alt="{{ alt }}" class="chart-img" width="1320" height="780">
+          </picture>
+          {% else %}
+          <p class="muted">This chart needs JavaScript. The numbers are in the table below.</p>
+          {% endif %}
+        </noscript>
+      </div>
+      <div class="chart-legend" data-legend></div>
+      {% if spec.notes %}
+      <div class="chart-notes">{% for note in spec.notes %}<p class="muted small">{{ note }}</p>{% endfor %}</div>
+      {% endif %}
+      {% if spec.outliers %}
+      <details class="chart-outliers">
+        <summary>Outliers ({{ spec.outliers|length }})</summary>
+        <p class="muted small">These runs are not drawn: they are far outside your usual pace. If one is wrong (a walk, a GPS slip), open it in the Training Log to fix or delete it.</p>
+        <ul class="outlier-list">
+          {% for o in spec.outliers %}<li><a href="{{ o.href }}">{{ o.title }}</a> <strong>{{ o.pace }}</strong> <span class="muted">&middot; {{ o.detail }} &middot; {{ o.why }}</span></li>{% endfor %}
+        </ul>
+      </details>
+      {% endif %}
+      {% set head, rows = table %}
+      {% if rows %}
+      <details class="chart-data">
+        <summary>View as table</summary>
+        <div class="table-scroll">
+          <table><thead><tr>{% for h in head %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+            <tbody>{% for row in rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+        </div>
+      </details>
+      {% endif %}
+    </section>
+{% endmacro %}
+
+{% macro chart_dialog() %}
+  <dialog id="chart-dialog" class="chart-dialog" aria-labelledby="chart-dialog-title">
+    <div class="chart-dialog-head">
+      <h2 id="chart-dialog-title" data-dialog-title></h2>
+      <button type="button" class="button" data-close>Close</button>
+    </div>
+    <div class="chart-ranges" data-ranges></div>
+    <div class="chart-plot" data-plot></div>
+    <div class="chart-legend" data-legend></div>
+    <div class="chart-notes" data-notes></div>
+    <details class="chart-outliers" data-outliers hidden>
+      <summary></summary>
+      <p class="muted small">These runs are not drawn: they are far outside your usual pace. If one is wrong (a walk, a GPS slip), open it in the Training Log to fix or delete it.</p>
+      <ul class="outlier-list" data-outliers-list></ul>
+    </details>
+    <div class="chart-dialog-grid">
+      <section data-stats-box>
+        <h3 class="chart-sub">Summary</h3>
+        <dl class="chart-stats" data-stats></dl>
+      </section>
+      <section>
+        <h3 class="chart-sub">Selected</h3>
+        <div class="chart-picked" data-picked></div>
+      </section>
+    </div>
+    <p class="muted small">Tip: hover to preview, click to pin. With the keyboard, Tab to the chart, use the arrow keys to move and Enter to pin. Esc closes.</p>
+  </dialog>
+{% endmacro %}

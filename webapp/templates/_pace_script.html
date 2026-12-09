@@ -1,0 +1,28 @@
+<script>
+/* Shows the pace while you type. This is only a convenience: the server
+   checks and calculates everything again when you save. */
+(function () {
+  var dist = document.getElementById("distance");
+  var time = document.getElementById("time");
+  var out = document.getElementById("pace");
+  if (!dist || !time || !out) return;
+  function seconds(text) {
+    var parts = text.trim().split(":");
+    if (parts.length < 2 || parts.length > 3) return NaN;
+    var nums = parts.map(Number);
+    if (nums.some(function (n) { return isNaN(n) || n < 0; })) return NaN;
+    return nums.length === 3 ? nums[0] * 3600 + nums[1] * 60 + nums[2]
+                             : nums[0] * 60 + nums[1];
+  }
+  function update() {
+    var miles = parseFloat(dist.value), secs = seconds(time.value);
+    if (!(miles > 0) || !(secs > 0)) { out.textContent = ""; return; }
+    var pace = Math.round(secs / miles);
+    var s = pace % 60;
+    out.textContent = Math.floor(pace / 60) + ":" + (s < 10 ? "0" : "") + s;
+  }
+  dist.addEventListener("input", update);
+  time.addEventListener("input", update);
+  update();
+})();
+</script>
