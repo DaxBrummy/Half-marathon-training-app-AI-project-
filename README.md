@@ -139,7 +139,8 @@ only on this Mac. The Mac has to be awake.
 * Tests: `tests/`
 
 For a guided tour of every file, see the Run Planner Code Guide PDF; for the
-programming ideas behind it, the Programming Concepts Guide PDF.
+programming ideas behind it, the Programming Concepts Guide PDF; for a line-by-line
+read of the run and weekly score feature, the Score Feature Code Walkthrough PDF.
 
 ## Note
 
