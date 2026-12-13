@@ -104,6 +104,23 @@ Run the tests with:
   near 100. A new race or tempo result takes over again from your real
   fitness. Each change is on the Plan Changes page and can be reverted.
 
+## Public demo (sample data only)
+
+`app.py` is a separate entry point for putting a demo on the web. It never
+reads your real database. Each time it starts it builds a brand-new database of
+made-up data (`demo_data.py`: a runner training for the "Sample City Half
+Marathon", with two big weeks that have already triggered a weekly-score plan
+change) in a temporary folder. In demo mode the Backup, Strava and file-import
+pages are switched off, a banner says the data is made up, and a "Reset sample
+data" button rebuilds it. Your normal app (`main.py`) is not affected.
+
+* Try it on this computer: `python3 -m flask --app app run --port 8766`, then
+  open http://127.0.0.1:8766
+* Host it: Vercel looks for `app.py`, installs `requirements.txt` and serves the
+  CSS and JavaScript from `public/static/`. That folder is a copy of
+  `webapp/static/`: after changing a style or script, run `python3 build_public.py`
+  and commit the result (a test fails if it is out of date).
+
 ## Backups
 
 A backup is made automatically about once a week while the app is running, in
@@ -136,6 +153,7 @@ only on this Mac. The Mac has to be awake.
   styles in `webapp/static/style.css`)
 * Start-up and service helpers: `main.py` `service_setup.py` `start.command`
   `autostart.sh`
+* Public demo: `app.py` `demo_data.py` `build_public.py` `public/` `webapp/demo_views.py`
 * Tests: `tests/`
 
 For a guided tour of every file, see the Run Planner Code Guide PDF; for the
