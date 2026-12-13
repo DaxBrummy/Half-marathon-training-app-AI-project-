@@ -5,7 +5,7 @@ This file only LOOKS. `detect` returns the changes that apply right now and
 touches nothing; plan_changes.py carries them out on its own, keeps a log of
 each one, and lets you revert it.
 
-Three kinds of change:
+Four kinds of change:
   1. new_best_time  - your fitness score has moved away from the one your
                       plan's paces were built from, so rebuild the FUTURE
                       plan with new paces.
@@ -16,6 +16,12 @@ Three kinds of change:
                       heart rate than usual at a similar pace (a common sign
                       of fatigue), so turn the next hard session into an easy
                       run.
+
+  4. score_streak   - your weekly scores (scoring.py) averaged above 130 or
+                      below 75 over the last two finished weeks. Mostly
+                      faster running: paces about 3% faster. Mostly slower
+                      running: paces about 3% slower. Mostly missing or short
+                      runs: ease the next 7 days like trigger 2.
 
 Fueling is not a plan-change trigger: the Fueling tab already adapts its own
 recommendations from your fueling logs.
@@ -31,12 +37,14 @@ import results
 import fitness
 import plan_store
 import runlog
+import scoring
 import weather_adjust
 
 TRIGGER_LABELS = {
     "new_best_time": "New fitness",
     "missed_workouts": "Missed workouts",
     "high_hr": "High heart rate",
+    "score_streak": "Weekly score",
 }
 
 FITNESS_CHANGE_MIN = 0.3      # VDOT points: about 1% faster or slower
@@ -101,7 +109,11 @@ def detect_fitness_change(profile, best_times, has_plan):
     now_vdot, source = fitness.best_fitness_source(best_times)
     if plan_vdot is None or now_vdot is None:
         return None
-    change = now_vdot - plan_vdot
+    # The weekly score may have moved the plan's paces a little (see
+    # scoring.py). Compare your results with the fitness the plan was built
+    # on, not with that nudge, or the two triggers would undo each other.
+    built_on = plan_vdot - plan_store.stored_offset(profile)
+    change = now_vdot - built_on
     from_tempo = bool(source.get("adjusted"))
     # Tempo-run fitness is rougher than a race result, so it has to move
     # further before it is worth rewriting the plan.
@@ -114,7 +126,7 @@ def detect_fitness_change(profile, best_times, has_plan):
                   f"{source['date']})")
         reason = (f"{result[0].upper() + result[1:]} now point to a fitness score "
                   f"of {now_vdot:.1f}, {'up' if faster else 'down'} from "
-                  f"{plan_vdot:.1f}. The paces in your plan were based "
+                  f"{built_on:.1f}. The paces in your plan were based "
                   f"on the old score.")
         if source.get("weather_adjusted_runs"):
             reason += (f" Runs on days hotter than {weather_adjust.IDEAL_HIGH_F} F or "
@@ -126,7 +138,7 @@ def detect_fitness_change(profile, best_times, has_plan):
                   f"({source['date']})")
         reason = (f"Your best result is now {result}, which "
                   f"{'raises' if faster else 'lowers'} your fitness score "
-                  f"from {plan_vdot:.1f} to {now_vdot:.1f}. "
+                  f"from {built_on:.1f} to {now_vdot:.1f}. "
                   f"The paces in your plan were based on the old score.")
     title = ("Training paces updated: you're fitter" if faster else
              "Training paces updated: fitness estimate changed")
@@ -239,6 +251,108 @@ def detect_missed_workouts(weeks, workouts, run_logs, frozen, easy_pace,
 
 
 # ---------------------------------------------------------------------------
+# Trigger 4: two weeks of weekly scores outside the limits
+# ---------------------------------------------------------------------------
+def _in_week(items, week):
+    start = week["start_date"]
+    end = (date.fromisoformat(start) + timedelta(days=6)).isoformat()
+    return [i for i in items if start <= i["date"] <= end]
+
+
+def _percent(points):
+    return f"{abs(points):.0f}%"
+
+
+def detect_score_streak(profile, weeks, workouts, run_logs, frozen, today,
+                        excused=frozenset(), missed_found=False,
+                        fitness_rebuilt_after=None):
+    """
+    The two-week rule (scoring.streak) applied to the last two finished plan
+    weeks. Looks only during the week after the second one ended, like the
+    missed-workouts check, and makes one change per week at most (the key is
+    "score:<week number>"), so a score that stays high next week brings
+    another 3% step.
+
+      missed_found           trigger 2 already eases the coming week, so an
+                             "ease" here would cut the long run a second time
+      fitness_rebuilt_after  ISO date (or "pending") of a fitness-based pace
+                             rebuild: it already moved the paces for these
+                             weeks, so the score does not move them again
+    """
+    if not run_logs:                       # app not in use yet
+        return None
+    last = last_finished_week(weeks, today)
+    if last is None:
+        return None
+    ended = date.fromisoformat(last["start_date"]) + timedelta(days=6)
+    if (today - ended).days > MISSED_LOOKBACK_DAYS:
+        return None
+    earlier = next((w for w in weeks
+                    if w["week_number"] == last["week_number"] - 1), None)
+    plan_vdot = _plan_vdot(profile)
+    if earlier is None or not plan_vdot:
+        return None
+    first_logged = scoring.monday(min(l["date"] for l in run_logs))
+    if earlier["start_date"] < first_logged:       # before you began logging
+        return None
+
+    easy = scoring.EasyPaces(workouts,
+                             fitness.training_paces(plan_vdot)["easy"])
+    scores = [scoring.week_score(_in_week(workouts, w), _in_week(run_logs, w),
+                                 easy, excused) for w in (earlier, last)]
+    found = scoring.streak(*scores)
+    if found is None or found["action"] == "miles_only":
+        return None
+    first, second = (scoring.show(s["score"]) for s in scores)
+    numbers = (f"Week {earlier['week_number']} scored {first} and week "
+               f"{last['week_number']} scored {second}, an average of "
+               f"{scoring.show(found['average'])}")
+    key = f"score:{last['week_number']}"
+
+    if found["action"] == "ease":
+        if missed_found:
+            return None
+        changes = soften_changes(workouts, frozen, today,
+                                 fitness.training_paces(plan_vdot)["easy"],
+                                 trim_long=True)
+        if not changes:
+            return None
+        reason = (f"{numbers}, under {scoring.TRIGGER_LOW}. The main reason "
+                  f"is fewer miles than planned, so the next {SOFTEN_DAYS} "
+                  "days were eased rather than changing your paces.")
+        return _candidate(
+            key, "score_streak", "Ease back after two low weeks", reason,
+            [c["before"] for c in changes], [c["after"] for c in changes],
+            _soften_action(changes))
+
+    if fitness_rebuilt_after and (fitness_rebuilt_after == "pending"
+                                  or fitness_rebuilt_after > ended.isoformat()):
+        return None
+    faster = found["action"] == "faster"
+    new_vdot = scoring.vdot_for_pace_change(plan_vdot, faster)
+    gap = found["pace"] - 100
+    if faster:
+        reason = (f"{numbers}, above {scoring.TRIGGER_HIGH}, and on average "
+                  f"you ran {_percent(gap)} faster than the planned paces. "
+                  "Your paces were made about 3% faster.")
+        title = "Paces updated: you're beating your plan"
+    else:
+        reason = (f"{numbers}, under {scoring.TRIGGER_LOW}, mostly because "
+                  f"you ran {_percent(gap)} slower than the planned paces. "
+                  "Your paces were made about 3% slower.")
+        title = "Paces updated: your plan is running ahead of you"
+    word = "faster" if faster else "slower"
+    offset = plan_store.stored_offset(profile) + (new_vdot - plan_vdot)
+    return _candidate(
+        key, "score_streak", title, reason,
+        ["Paces your plan used:"] + _pace_lines(plan_vdot),
+        [f"Paces after the rebuild (about 3% {word}):"]
+        + _pace_lines(new_vdot)
+        + ["Past days, days you edited, and completed days stay as they are."],
+        {"type": "nudge_paces", "offset": offset})
+
+
+# ---------------------------------------------------------------------------
 # Trigger 3: high heart rate on easy runs
 # ---------------------------------------------------------------------------
 def detect_high_hr(run_logs, workouts, frozen, easy_pace, today):
@@ -317,10 +431,22 @@ def detect(today=None, db_path=db.DB_PATH):
     easy_pace = (fitness.training_paces(plan_vdot)["easy"]
                  if plan_vdot else None)
 
+    excused = _time_off_dates(db_path)
+    fitness_change = detect_fitness_change(
+        profile, results.fitness_results(db_path, today), True)
+    missed = detect_missed_workouts(weeks, workouts, logs, frozen, easy_pace,
+                                    today, excused)
+    rebuilt = [c["created_at"][:10] for c in db.get_plan_changes(db_path)
+               if c["trigger_type"] == "new_best_time"
+               and c["status"] == "applied"]
     found = [
-        detect_fitness_change(profile, results.fitness_results(db_path, today), True),
-        detect_missed_workouts(weeks, workouts, logs, frozen, easy_pace,
-                               today, _time_off_dates(db_path)),
+        fitness_change,
+        missed,
         detect_high_hr(logs, workouts, frozen, easy_pace, today),
+        detect_score_streak(
+            profile, weeks, workouts, logs, frozen, today, excused,
+            missed_found=missed is not None,
+            fitness_rebuilt_after=("pending" if fitness_change
+                                   else max(rebuilt, default=None))),
     ]
     return [c for c in found if c]

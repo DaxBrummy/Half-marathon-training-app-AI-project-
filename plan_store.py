@@ -31,6 +31,7 @@ import fitness
 import goals
 import plan_generator
 import runlog
+import scoring
 import timeoff
 
 PLAN_FIELDS = ("workout_type", "distance_miles", "target_pace_secs",
@@ -355,8 +356,39 @@ def _fitness_for(target, db_path, today=None):
     return summary
 
 
+def stored_offset(profile):
+    """How many fitness points the weekly score has added to (or taken from)
+    the plan's paces (0 when it never has). See scoring.py."""
+    return (profile or {}).get("score_offset") or 0.0
+
+
+def _offset_for_build(fitness_vdot, asked, switching, db_path):
+    """
+    The score offset a rebuild should use.
+      * `asked` (a number) is used as given: that is the weekly score
+        deciding the new paces.
+      * a brand new plan (switching goals) starts clean: 0.
+      * otherwise the old offset is kept, unless your real fitness has moved
+        since the plan was built (a new race or tempo result): then your
+        results take over again and the offset starts from 0.
+    """
+    if asked is not None:
+        return asked
+    if switching:
+        return 0.0
+    profile = db.get_profile(db_path) or {}
+    offset = stored_offset(profile)
+    if not offset or profile.get("plan_vdot") is None:
+        return 0.0
+    built_on = profile["plan_vdot"] - offset
+    if abs(fitness_vdot - built_on) >= scoring.FITNESS_MOVE:
+        return 0.0
+    return offset
+
+
 def generate_and_apply(today=None, db_path=db.DB_PATH, confirmed=False,
-                       snapshot=True, change_note=None, **plan_options):
+                       snapshot=True, change_note=None, score_offset=None,
+                       **plan_options):
     """
     Build a plan for your current goal (see goals.active_target) and your
     best times, then save it.
@@ -365,6 +397,10 @@ def generate_and_apply(today=None, db_path=db.DB_PATH, confirmed=False,
     `plan_options` can include start_miles, peak_miles, long_run_cap,
     long_day and run_days (see plan_generator.generate_plan). Weekly setups
     you saved earlier are kept.
+    `score_offset` is set only by the weekly score (see scoring.py and
+    proposals.detect_score_streak): fitness points added to your real fitness
+    so the paces come out about 3% faster or slower. Left out, the offset
+    from the last time is kept until your real fitness changes.
 
     If the goal driving the plan is a different one than the saved plan was
     built for, the old plan is archived (its past workouts stay in your
@@ -389,7 +425,10 @@ def generate_and_apply(today=None, db_path=db.DB_PATH, confirmed=False,
             f"Your plan follows \"{mismatch['old']['name']}\", but "
             f"\"{target['name']}\" is now your priority goal. Review the "
             "switch on the Plan tab first.")
-    plan = _build_plan(target, summary["vdot"], db_path, today,
+    offset = _offset_for_build(summary["vdot"], score_offset, switching,
+                               db_path)
+    paces_vdot = summary["vdot"] + offset          # what the paces come from
+    plan = _build_plan(target, paces_vdot, db_path, today,
                        overrides={} if switching else None, **plan_options)
     if snapshot and plan_exists(db_path):
         db.save_plan_snapshot(
@@ -399,7 +438,8 @@ def generate_and_apply(today=None, db_path=db.DB_PATH, confirmed=False,
     if switching:
         db.archive_plan(db_path)
     db.update_vdot(summary["vdot"], db_path)
-    db.set_plan_vdot(summary["vdot"], db_path)
+    db.set_plan_vdot(paces_vdot, db_path)
+    db.set_score_offset(offset, db_path)
     db.set_plan_goal(target["goal"]["id"], db_path)
     apply_plan(plan, today=today, db_path=db_path)
     _drop_extra_weeks(len(plan), db_path)

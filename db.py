@@ -273,7 +273,11 @@ ADDED_COLUMNS = {
                 # your carbs-per-hour fueling goal and how the plan uses it
                 # (see fueling.py); blank = the defaults
                 "fuel_goal": "INTEGER",
-                "fuel_mode": "TEXT"},
+                "fuel_mode": "TEXT",
+                # fitness points the weekly score has added to (or taken
+                # from) your fitness when the plan's paces were last built
+                # (see scoring.py); blank = none
+                "score_offset": "REAL"},
     "fueling_logs": {"carbs_per_gel_g": "REAL", "drink_carbs_g": "REAL",
                      "product": "TEXT", "change_note": "TEXT"},
     # Air temperature (degrees F) when the run or race happened; optional.
@@ -459,6 +463,15 @@ def set_plan_vdot(vdot, db_path=DB_PATH):
         conn.execute("UPDATE profile SET plan_vdot = ? WHERE id = 1", (vdot,))
 
 
+def set_score_offset(offset, db_path=DB_PATH):
+    """Remember how far the weekly score has moved the plan's fitness score
+    away from your real fitness (0 = not at all)."""
+    with connect(db_path) as conn:
+        _ensure_profile_row(conn)
+        conn.execute("UPDATE profile SET score_offset = ? WHERE id = 1",
+                     (offset,))
+
+
 # ---------------------------------------------------------------------------
 # best_times
 # ---------------------------------------------------------------------------
@@ -577,7 +590,8 @@ def _capture_plan(conn):
     if not data["plan_weeks"]:
         return None
     profile = conn.execute(
-        "SELECT plan_goal_id, plan_vdot, vdot FROM profile WHERE id = 1"
+        "SELECT plan_goal_id, plan_vdot, vdot, score_offset "
+        "FROM profile WHERE id = 1"
     ).fetchone()
     data["profile"] = dict(profile) if profile else {}
     data["links"] = {
@@ -603,9 +617,9 @@ def _restore_plan(conn, data):
     if profile:
         conn.execute(
             "UPDATE profile SET plan_goal_id = ?, plan_vdot = ?, "
-            "vdot = ? WHERE id = 1",
+            "vdot = ?, score_offset = ? WHERE id = 1",
             (profile.get("plan_goal_id"), profile.get("plan_vdot"),
-             profile.get("vdot")))
+             profile.get("vdot"), profile.get("score_offset")))
     for log_id, workout_id in data["links"].items():
         conn.execute(
             "UPDATE run_logs SET workout_id = ? WHERE id = ? "

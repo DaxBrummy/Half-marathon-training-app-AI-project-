@@ -240,6 +240,17 @@ class StreakTests(unittest.TestCase):
         result = scoring.streak(week(135, 170, 100), week(140, 180, 100))
         self.assertEqual(result["action"], "miles_only")
 
+    def test_a_pace_barely_over_100_is_not_a_reason_to_speed_up(self):
+        # 3% steps only make sense when the pace score is clearly off 100
+        self.assertEqual(scoring.streak(week(135, 170, 101), week(135, 170, 101))
+                         ["action"], "miles_only")
+        self.assertEqual(scoring.streak(week(135, 170, 103), week(135, 170, 103))
+                         ["action"], "faster")
+
+    def test_a_pace_barely_under_100_does_not_slow_the_paces(self):
+        self.assertEqual(scoring.streak(week(60, 100, 99), week(60, 100, 99))
+                         ["action"], "ease")
+
     def test_no_pace_evidence_means_no_pace_change(self):
         self.assertEqual(scoring.streak(week(140), week(140))["action"],
                          "miles_only")

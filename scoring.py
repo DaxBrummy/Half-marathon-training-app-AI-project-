@@ -47,6 +47,8 @@ RANGE_LOW, RANGE_HIGH = 75, 150
 TRIGGER_HIGH, TRIGGER_LOW = 130, 75
 SCORE_CAP = 200                 # no part of a score goes above this (or below 0)
 PACE_STEP = 0.03                # a rebuild makes paces about 3% faster/slower
+FITNESS_MOVE = 0.3                # real fitness moved this much: forget the pace step
+PACE_MARGIN = PACE_STEP * 100 / 2  # a pace step only when it moves your pace score closer to 100
 
 # The plan's own words for the hard part of a session, e.g.
 # "1 mi easy, 3 mi at tempo pace (...)" and "1 mi easy, 6 x 400 m at interval pace".
@@ -269,10 +271,12 @@ def streak(earlier, latest):
     The two-week rule. `earlier` and `latest` are week_score results for two
     weeks in a row (either can be None). Returns None when nothing needs to
     change, otherwise {"average", "distance", "pace", "action"} where action is
-      "faster"      two high weeks, and you really were faster: paces ~3% faster
+      "faster"      two high weeks, and you really were faster (pace score
+                    over 101.5): paces ~3% faster
       "miles_only"  two high weeks, but only because of extra miles: paces
                     cannot fix that, so nothing is rebuilt
-      "slower"      two low weeks, mostly because you ran slower: paces ~3% slower
+      "slower"      two low weeks, mostly because you ran slower (pace score
+                    under 98.5 and below your miles score): paces ~3% slower
       "ease"        two low weeks, mostly because of missing or short runs:
                     take the next week easier (the missed-workouts protocol)
     """
@@ -283,10 +287,15 @@ def streak(earlier, latest):
         return None
     distance = (earlier["distance"] + latest["distance"]) / 2
     pace = _average([earlier["pace"], latest["pace"]])
+    # A 3% step moves the pace score by about 3 points, so it is only worth
+    # taking when your pace score is more than half of that away from 100.
     if average > TRIGGER_HIGH:
-        action = "faster" if pace is not None and pace > 100 else "miles_only"
+        really_faster = pace is not None and pace > 100 + PACE_MARGIN
+        action = "faster" if really_faster else "miles_only"
     else:
-        action = "slower" if pace is not None and pace < distance else "ease"
+        really_slower = (pace is not None and pace < 100 - PACE_MARGIN
+                         and pace < distance)
+        action = "slower" if really_slower else "ease"
     return {"average": average, "distance": distance, "pace": pace,
             "action": action}
 

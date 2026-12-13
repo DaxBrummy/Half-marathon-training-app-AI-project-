@@ -6,7 +6,8 @@ THE IDEA
 Your plan follows your fitness without waiting for you. Every page you open,
 `apply_automatic_changes` asks proposals.detect what should change (new paces
 after a better result, an easier week after missed runs, easier running when
-your heart rate is up). Each one is carried out straight away, and before it
+your heart rate is up, new paces or an easier week after two weeks of
+weekly scores outside the limits). Each one is carried out straight away, and before it
 runs the whole plan is saved next to a log line saying what and why.
 
 That saved copy is what makes Revert possible: reverting a change puts the
@@ -64,6 +65,14 @@ def _carry_out(action, today, db_path):
         return (f"Your future plan ({weeks} weeks) was rebuilt with the new "
                 "paces. Past, hand-edited and completed days were left "
                 "alone.")
+    if kind == "nudge_paces":
+        # The weekly score asked for paces about 3% faster or slower: the
+        # new offset is saved together with the rebuilt plan.
+        weeks = plan_store.generate_and_apply(
+            today, db_path, snapshot=False, score_offset=action["offset"])
+        return (f"Your future plan ({weeks} weeks) was rebuilt with paces "
+                "about 3% different. Past, hand-edited and completed days "
+                "were left alone.")
     if kind == "edit_workouts":
         frozen = plan_store.frozen_dates(today, db_path)
         by_id = {w["id"]: w for w in db.get_workouts(db_path=db_path)}
