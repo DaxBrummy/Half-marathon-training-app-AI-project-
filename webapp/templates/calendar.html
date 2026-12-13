@@ -33,9 +33,14 @@
       <div class="actions"><button class="button" type="submit">Save</button></div>
     </form>
 
+    {% if not demo %}
     <h2 class="card-title spaced">Optional: a calendar that updates itself</h2>
     <p class="muted small">Calendar apps can subscribe to an address and re-check it, so changes arrive on their own. This only works for an app that can reach this computer: Calendar on this Mac, in an <em>On My Mac</em> calendar (File &rarr; New Calendar Subscription). Google Calendar and iCloud check from their own servers and cannot reach a private app, and an On My Mac calendar does not sync to your phone.</p>
     <p class="small"><a href="{{ feed_webcal }}">Subscribe on this Mac</a><br><span class="muted">Address: {{ feed_http }}</span></p>
+    {% else %}
+    <h2 class="card-title spaced">Optional: a calendar that updates itself</h2>
+    <p class="muted small">Not available in the demo. The real app can offer a calendar address that your calendar app re-checks on its own, but that only works on the computer the app runs on.</p>
+    {% endif %}
   </section>
   </div>
 {% endblock %}

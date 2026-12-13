@@ -733,3 +733,8 @@ table.vdot-scale tr.mine td { background: var(--today-row); }
 .week-score.low b, .score-tile.low .tile-value { color: var(--missed); }
 .stat.score b { color: var(--accent); }
 .act-score { font-size: .85rem; }
+
+/* --- public demo banner (only shown by the demo, see demo_data.py) ------- */
+.demo-banner { background: var(--reminder-bg); color: var(--reminder-ink); border-bottom: 1px solid var(--line); }
+.demo-banner form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 8px; padding-bottom: 8px; font-size: 14px; }
+.demo-banner span { flex: 1 1 280px; }

@@ -54,6 +54,17 @@ def extra_allowed_hosts(text=None):
 # own: while one is open, its parent's tab is the highlighted one.
 PARENT_TAB = {"/vdot": "/best-times"}
 
+# The public DEMO (see demo_data.py and app.py) switches these pages off: they
+# would read or replace the whole database, or talk to Strava, and a public
+# demo has no real data or Strava account.
+DEMO_OFF_PREFIXES = ("/backup", "/strava", "/log/import")
+DEMO_SECRET = "run-planner-demo-not-a-secret"
+
+
+def demo_blocked(path):
+    """True for a page the public demo does not offer."""
+    return any(path.startswith(prefix) for prefix in DEMO_OFF_PREFIXES)
+
 # (url, label, built-in-step). A page whose step is not in BUILT_STEPS would show
 # a placeholder; every step is built now, so none do.
 NAV = [
@@ -72,8 +83,15 @@ NAV = [
 BUILT_STEPS = {1, 2, 3, 4, 5, 6, 7, 8}      # every page is built
 
 
-def create_app(db_path=None):
+def create_app(db_path=None, demo=False):
+    """
+    Build the web app. `demo=True` makes the public demo: sample data only, no
+    Backup, Strava or file import, a banner on every page, and it answers to
+    any host name (the host check protects a private app on your own computer;
+    a demo with made-up data has nothing to protect).
+    """
     app = Flask(__name__)
+    app.config["DEMO"] = bool(demo)
     app.config["DB_PATH"] = str(db_path or db.DB_PATH)
     app.config["ALLOWED_HOSTS"] = LOCAL_HOSTS | extra_allowed_hosts()
     app.config["BACKUP_FOLDER"] = str(backup.DEFAULT_FOLDER)   # tests override
@@ -82,7 +100,10 @@ def create_app(db_path=None):
     # The secret key signs the cookie that holds your session (the CSRF token
     # and the little "Saved." messages). A fresh random one each start is fine
     # for a personal app; it only means open forms expire if you restart.
-    app.secret_key = secrets.token_hex(32)
+    # (The demo may run as several copies at once, which must all agree on the
+    # key, so it uses a fixed one: it protects nothing but made-up data.)
+    app.secret_key = (os.environ.get("RUN_PLANNER_SECRET") or DEMO_SECRET
+                      if demo else secrets.token_hex(32))
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
     def csrf_token():
@@ -104,8 +125,15 @@ def create_app(db_path=None):
 
     @app.before_request
     def guard_and_update_plan():
-        # 1. Only answer requests addressed to this computer.
-        if request.host.split(":")[0].lower() not in app.config["ALLOWED_HOSTS"]:
+        # 1. Only answer requests addressed to this computer (the public
+        #    demo answers to any name, but skips the pages it switches off).
+        if app.config["DEMO"]:
+            if demo_blocked(request.path):
+                return render_template(
+                    "message.html", title="Not part of the demo",
+                    message="Backup, Strava and file import are switched off "
+                            "in this demo, which only has made-up data."), 403
+        elif request.host.split(":")[0].lower() not in app.config["ALLOWED_HOSTS"]:
             abort(400)
         # 2. Every form submission must carry this session's CSRF token.
         if request.method == "POST":
@@ -160,7 +188,8 @@ def create_app(db_path=None):
         """Values every page needs (header and navigation)."""
         here = PARENT_TAB.get(request.path, request.path)
         nav = [{"url": url, "label": label, "active": url == here}
-               for url, label, _step in NAV]
+               for url, label, _step in NAV
+               if not (app.config["DEMO"] and demo_blocked(url))]
         try:
             target = goals.view_target(app.config["DB_PATH"],
                                        app.config.get("TODAY"))
@@ -210,13 +239,14 @@ def create_app(db_path=None):
                 "countdown": countdown,
                 "goal_text": goal_text,
                 "nav": nav,
+                "demo": app.config["DEMO"],
             }
         except sqlite3.Error:
             # A damaged data file must not stop the Backup page from opening:
             # that is where you restore a good copy.
             return {"race_name": "", "countdown": "",
                     "goal_text": "--", "sub_text": "",
-                    "nav": nav}
+                    "nav": nav, "demo": app.config["DEMO"]}
 
     from webapp import (backup_views, besttimes_views, calendar_views, chart_views, fueling_views, goal_views, log_views, plan_change_views,
                         plan_views, race_views, review_views, strava_views,
@@ -236,6 +266,9 @@ def create_app(db_path=None):
     app.register_blueprint(backup_views.bp)
     app.register_blueprint(calendar_views.bp)
     app.register_blueprint(strava_views.bp)
+    if demo:
+        from webapp import demo_views
+        app.register_blueprint(demo_views.bp)
 
     @app.errorhandler(400)
     def bad_request(error):

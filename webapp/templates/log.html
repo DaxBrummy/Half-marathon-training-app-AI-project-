@@ -4,9 +4,9 @@
     <h1>Training Log</h1>
     <a class="button primary" href="#add-run" onclick="var d=document.getElementById('add-run'); if (d) { d.open = true; }">Add a run</a>
   </div>
-  <p class="muted strava-line">{% if strava.state == 'connected' %}Strava is connected{% if strava.athlete %} ({{ strava.athlete }}){% endif %}. Runs are added automatically about every 15 minutes, with the temperature looked up for you. <a href="{{ url_for('strava.page') }}">Strava settings</a>
+  {% if not demo %}<p class="muted strava-line">{% if strava.state == 'connected' %}Strava is connected{% if strava.athlete %} ({{ strava.athlete }}){% endif %}. Runs are added automatically about every 15 minutes, with the temperature looked up for you. <a href="{{ url_for('strava.page') }}">Strava settings</a>
     {% elif strava.state == 'reconnect' %}<b>Strava needs to be connected again.</b> <a href="{{ url_for('strava.page') }}">Fix it</a>
-    {% else %}Want runs added automatically? <a href="{{ url_for('strava.page') }}">Connect Strava</a>.{% endif %}</p>
+    {% else %}Want runs added automatically? <a href="{{ url_for('strava.page') }}">Connect Strava</a>.{% endif %}</p>{% endif %}
 
   <div class="tiles">
     {% for t in h.tiles %}
@@ -85,8 +85,8 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {% include "_run_form.html" %}
       <div class="actions"><button class="button primary" type="submit">Save workout</button>
-        <a class="button" href="{{ url_for('log.import_file') }}">Import from Strava, Garmin or Apple Health</a>
-        <a class="button" href="{{ url_for('log.import_runs') }}">Add many past runs</a></div>
+        {% if not demo %}<a class="button" href="{{ url_for('log.import_file') }}">Import from Strava, Garmin or Apple Health</a>
+        <a class="button" href="{{ url_for('log.import_runs') }}">Add many past runs</a>{% endif %}</div>
     </form>
     <p class="muted small">Change the date to log an older run. Races you log here count toward your fitness score.</p>
   </details>
