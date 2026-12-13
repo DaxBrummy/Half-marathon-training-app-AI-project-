@@ -32,6 +32,7 @@ import planedit
 import results
 import run_browser
 import runlog
+import score_data
 import weather_lookup
 
 MAX_WEEKS = 104          # how far back the week picker goes (two years)
@@ -586,10 +587,21 @@ def _plan_note(plan_weeks, start):
     return ""
 
 
+def _score_tile(scores, start):
+    """The week's score as one more tile (nothing when it has no score)."""
+    week = scores.week(start.isoformat()) if scores else None
+    if week is None:
+        return []
+    return [{"label": "Week score" + (" so far" if week["so_far"] else ""),
+             "value": week["score"],
+             "sub": f"{week['detail']} \u00b7 {week['band_short']}"}]
+
+
 def build_review(logs, workouts, plan_weeks, start, today, prediction_history,
-                 race_label):
+                 race_label, scores=None):
     """The top part of the page: the chosen week day by day, its totals and
-    its comparison with the weeks before."""
+    its comparison with the weeks before. `scores` (a score_data.Scores)
+    adds each counted run's score and the week's score."""
     end = start + timedelta(days=6)
     week_workouts = [w for w in workouts
                      if start.isoformat() <= w["date"] <= end.isoformat()]
@@ -613,6 +625,8 @@ def build_review(logs, workouts, plan_weeks, start, today, prediction_history,
                         key=lambda l: (l.get("start_local") or "", l["id"]))
         activities = [_activity(l, workout if l is counted_log else None)
                       for l in todays]
+        for a in activities:
+            a["score"] = scores.run(a["id"]) if scores else None
         activities.sort(key=lambda a: not a["counted"])      # counted one first
         days.append({
             "date": iso, "day": day.strftime("%a"),
@@ -642,7 +656,8 @@ def build_review(logs, workouts, plan_weeks, start, today, prediction_history,
         "is_current": start == monday(today),
         "plan_note": _plan_note(plan_weeks, start),
         "days": days,
-        "tiles": _week_tiles(week_logs, week_workouts, statuses, stats),
+        "tiles": _week_tiles(week_logs, week_workouts, statuses, stats)
+        + _score_tile(scores, start),
         "kinds": _kind_rows(week_logs),
         "has_workouts": bool(week_logs),
         "has_plan": any(w["workout_type"] != "rest" for w in week_workouts),
@@ -667,7 +682,8 @@ def review_page(db_path, week_text, today):
     history = charts.predicted_history(results.fitness_results(db_path, today),
                                        target["miles"])
     review = build_review(logs, workouts, plan_weeks, start, today, history,
-                          target["label"])
+                          target["label"],
+                          scores=score_data.Scores(db_path, today))
 
     week_rows = week_chart_rows(logs, workouts, start, today)
     month_rows = month_chart_rows(logs, start, today)

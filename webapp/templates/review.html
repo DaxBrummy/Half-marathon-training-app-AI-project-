@@ -65,6 +65,7 @@
                 {% if a.hr %}<span>HR {{ a.hr }}</span>{% endif %}
               </div>
               {% if a.diff %}<div class="small">{{ a.diff }}</div>{% endif %}
+              {% if a.score %}<div class="small run-score">Score <b>{{ a.score.score }}</b> <span class="muted">({{ a.score.detail }})</span></div>{% endif %}
               {% if a.notes %}<div class="muted small">{{ a.notes }}</div>{% endif %}
               {% if a.strava_url %}<div class="small"><a href="{{ a.strava_url }}" target="_blank" rel="noopener noreferrer">View on Strava &#8599;</a></div>{% endif %}
             </li>

@@ -20,11 +20,13 @@ from datetime import date, timedelta
 import db
 import results
 import runlog
+import scoring
 import fitness
 import goals
 import plan_generator
 import plan_store
 import planedit
+import score_data
 
 
 # ---------------------------------------------------------------------------
@@ -65,6 +67,33 @@ def workout_headline(workout):
     if workout["distance_miles"]:
         return f"{kind} - {workout['distance_miles']:.1f} mi"
     return kind
+
+
+# ---------------------------------------------------------------------------
+# Weekly score tiles
+# ---------------------------------------------------------------------------
+def score_tiles(today, db_path):
+    """The weekly-score tiles ("This week so far" and "Last week") and a
+    one-line note, or None when there is nothing to score yet. See
+    scoring.py for how a week is scored."""
+    scores = score_data.Scores(db_path, today)
+    tiles = []
+    now = scores.week(scoring.monday(today.isoformat()))
+    if now is not None:
+        tiles.append({"label": "Week score so far", "value": now["score"],
+                      "sub": now["band_short"], "pct": None,
+                      "band": now["band"], "hover": now["detail"]})
+    last = scores.last_finished()
+    if last is not None and last[1] is not None:
+        monday, week = last
+        tiles.append({
+            "label": "Last week's score", "value": week["score"],
+            "sub": f"{planedit.week_range(monday)} \u00b7 {week['band_short']}",
+            "pct": None, "band": week["band"], "hover": week["detail"]})
+    note = scores.streak_note()
+    if not tiles and not note:
+        return None
+    return {"tiles": tiles, "note": note}
 
 
 # ---------------------------------------------------------------------------
@@ -127,7 +156,7 @@ def build_dashboard(today=None, db_path=db.DB_PATH):
                                if not c["seen"] and c["status"] == "applied"]),
         "week": None, "week_days": [], "week_stats": None,
         "today_items": [], "extra_logs_today": [],
-        "next_workout": None, "last_log": None,
+        "next_workout": None, "last_log": None, "scores": None,
     }
 
     # Make sure each logged run is counted for its day's planned workout
@@ -135,6 +164,7 @@ def build_dashboard(today=None, db_path=db.DB_PATH):
     plan_store.link_logs_to_workouts(db_path)
     logs = db.get_run_logs(db_path=db_path)
     result["last_log"] = _last_counted_log(logs)
+    result["scores"] = score_tiles(today, db_path)
     if week is None:
         return result
 

@@ -724,3 +724,12 @@ table.vdot-scale tr.mine td { background: var(--today-row); }
 .override-row input { width: 5.5em; }
 .stale-overrides { margin-top: 14px; }
 .stale-overrides .inline-form { display: inline; margin-left: 10px; }
+
+/* Scores: how well a run or week followed the plan (see scoring.py). The
+   number and the written band always say it; the colour only backs it up. */
+.run-score b, .week-score b { font-variant-numeric: tabular-nums; }
+.week-score.range b, .score-tile.range .tile-value { color: var(--done); }
+.week-score.high b, .score-tile.high .tile-value { color: var(--amber); }
+.week-score.low b, .score-tile.low .tile-value { color: var(--missed); }
+.stat.score b { color: var(--accent); }
+.act-score { font-size: .85rem; }

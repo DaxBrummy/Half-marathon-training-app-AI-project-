@@ -50,7 +50,9 @@
           <span class="stat"><b>{{ r.time }}</b><span>Time</span></span>
           <span class="stat"><b>{{ r.pace }}</b><span>Pace /mi</span></span>
           <span class="stat"><b>{{ r.hr }}</b><span>Avg HR</span></span>
+          {% if r.score %}<span class="stat score" title="{{ r.score.detail }} (100 = exactly what the plan asked for)"><b>{{ r.score.score }}</b><span>Score</span></span>{% endif %}
         </div>
+        {% if r.score %}<div class="act-notes act-score">{{ r.score.detail }} <span class="muted">(100 = exactly what the plan asked for)</span></div>{% endif %}
         {% if r.weather %}<div class="act-notes act-weather">{{ r.weather }}</div>{% endif %}
         {% if r.add_temp %}<div class="act-notes act-weather">From Strava &middot; the weather lookup didn't work for this run &middot; <a href="{{ url_for('log.edit', log_id=r.id) }}">Add temp</a> (it matters if it was hotter than {{ ideal_range()[1] }} F or colder than {{ ideal_range()[0] }} F)</div>{% endif %}
         {% if r.notes %}<div class="act-notes">{{ r.notes }}</div>{% endif %}

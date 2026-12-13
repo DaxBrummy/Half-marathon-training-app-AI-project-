@@ -111,6 +111,9 @@ def dashboard_view(data):
             tile = (gap, "")
         tiles.append({"label": "Gap to goal", "value": tile[0],
                       "sub": tile[1], "pct": None})
+    scores = data.get("scores")
+    if scores is not None:
+        tiles.extend(scores["tiles"])
     if "Fitness score" in values:
         tiles.append({"label": "Fitness score",
                       "value": values["Fitness score"].split(" ")[0],
@@ -130,6 +133,7 @@ def dashboard_view(data):
                               rows[0]["iso"] if rows else ""),
         "week_totals": dashboard.week_totals_text(data),
         "changes_text": dashboard.changes_text(data),
+        "score_note": scores["note"] if scores is not None else "",
         "last_run": dashboard.last_run_text(data),
         "reminder": (reminders.headline(data["today"], data["race"]["date"])
                      if data["race"]["date"] else ""),
@@ -171,9 +175,11 @@ def plan_week_view(db_path, week_number, today):
     import fueling
     import plan_store
     import runlog
+    import score_data
     from datetime import date, timedelta
 
     plan_store.link_logs_to_workouts(db_path)
+    scores = score_data.Scores(db_path, today)
     plan_weeks = db.get_plan_weeks(db_path)
     all_logs = db.get_run_logs(db_path=db_path)
     if not plan_weeks and not all_logs:
@@ -260,7 +266,7 @@ def plan_week_view(db_path, week_number, today):
                "date": day.strftime("%b %d"), "is_today": day == today,
                "label": "\u2014", "miles": "", "pace": "", "status": "rest",
                "status_text": "", "actual": "", "description": "",
-               "edited": False, "fuel": "", "extra": ""}
+               "edited": False, "fuel": "", "extra": "", "score": None}
         if workout is not None:
             status = planedit.workout_status(workout, completed, today)
             log = log_for.get(workout["id"])
@@ -276,6 +282,7 @@ def plan_week_view(db_path, week_number, today):
                 status=status, status_text=planedit.STATUS_TEXT[status],
                 actual=planedit.describe_actual(log) if log else "",
                 run_id=log["id"] if log else None,
+                score=scores.run(log["id"]) if log else None,
                 description=workout["description"] or "",
                 edited=bool(workout["is_edited"]),
                 fuel=(fueling.plan_line(workout, today, db_path)
@@ -332,6 +339,7 @@ def plan_week_view(db_path, week_number, today):
         "current": entries[current_index]["value"],
         "is_current": current_index == index,
         "summary": summary,
+        "week_score": scores.week(start.isoformat()),
         "setup_text": (planedit.week_setup_text(plan_week)
                        if plan_week else ""),
         "phase": plan_week["phase"] if plan_week else "history",
@@ -477,6 +485,7 @@ def log_history_view(db_path, today, filters=None, page=1, focus=None):
     import planedit
     import run_browser
     import runlog
+    import score_data
 
     filters = dict(filters or run_browser.DEFAULTS)
     logs = db.get_run_logs(db_path=db_path)
@@ -490,6 +499,7 @@ def log_history_view(db_path, today, filters=None, page=1, focus=None):
     on_page, page = run_browser.page_slice(shown, page)
 
     workouts = {w["id"]: w for w in db.get_workouts(db_path=db_path)}
+    scores = score_data.Scores(db_path, today)
     fueled = {f["run_log_id"] for f in db.get_fueling_logs(db_path)}
     by_date = filters["sort"] in ("newest", "oldest")
     rows, last_month = [], None
@@ -511,6 +521,7 @@ def log_history_view(db_path, today, filters=None, page=1, focus=None):
             "hr": log["avg_hr"] if log["avg_hr"] is not None else "—",
             "notes": log["notes"] or "",
             "weather": _weather_line(log),
+            "score": scores.run(log["id"]),
             "focus": found_focus and log["id"] == focus,
             "month": month if month != last_month else "",
             "planned": (f"Counted for the planned "

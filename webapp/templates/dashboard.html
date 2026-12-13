@@ -37,7 +37,7 @@
   {% if v.tiles %}
   <div class="tiles">
     {% for t in v.tiles %}
-    <div class="tile">
+    <div class="tile{% if t.band %} score-tile {{ t.band }}{% endif %}"{% if t.hover %} title="{{ t.hover }}"{% endif %}>
       <div class="tile-label">{{ t.label }}{% if t.help %} {{ vdot_help() }}{% endif %}</div>
       <div class="tile-value">{{ t.value }}</div>
       <div class="tile-sub">{{ t.sub }}</div>
@@ -45,6 +45,7 @@
     </div>
     {% endfor %}
   </div>
+  {% if v.score_note %}<p class="muted small score-note">{{ v.score_note }}</p>{% endif %}
   {% for row in v.outlook %}{% if row.label == "Based on" %}<p class="muted small based-on">Prediction based on your {{ row.value }}.</p>{% elif not row.label %}<p class="muted">{{ row.value }}</p>{% endif %}{% endfor %}
   {% else %}
     {% for row in v.outlook %}{% if not row.label %}<p class="muted">{{ row.value }}</p>{% endif %}{% endfor %}

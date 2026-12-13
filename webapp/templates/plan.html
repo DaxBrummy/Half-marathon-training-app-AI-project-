@@ -42,6 +42,7 @@
 
   <section class="card">
     <p class="week-heading">{{ v.summary }}</p>
+    {% if v.week_score %}<p class="small week-score {{ v.week_score.band }}">Week score{% if v.week_score.so_far %} so far{% endif %}: <b>{{ v.week_score.score }}</b> <span class="muted">({{ v.week_score.detail }} &middot; {{ v.week_score.miles }}) &middot; {{ v.week_score.band_text }}</span></p>{% endif %}
     {% if v.is_history %}
       <p class="muted small">An earlier week: what you actually ran, whether or not it was part of a plan. Past weeks can't be edited here, but you can change a logged run with its Edit link.</p>
     {% else %}
@@ -65,7 +66,7 @@
             <td class="num c-miles">{{ r.miles }}</td>
             <td class="num c-pace">{{ r.pace }}</td>
             <td class="status c-status">{{ r.status_text }}</td>
-            <td class="c-actual">{% if r.run_id %}<a class="run-link" href="{{ url_for('log.log_page', run=r.run_id) }}#run-{{ r.run_id }}" title="Open this run in the Training Log">{{ r.actual }}</a>{% else %}{{ r.actual }}{% endif %}{% if r.extras %}<div class="muted small">Also: {% for e in r.extras %}<a href="{{ url_for('log.log_page', run=e.run_id) }}#run-{{ e.run_id }}">{{ e.text }}</a>{% if not loop.last %}; {% endif %}{% endfor %}</div>{% endif %}</td>
+            <td class="c-actual">{% if r.run_id %}<a class="run-link" href="{{ url_for('log.log_page', run=r.run_id) }}#run-{{ r.run_id }}" title="Open this run in the Training Log">{{ r.actual }}</a>{% else %}{{ r.actual }}{% endif %}{% if r.score %}<div class="small run-score" title="{{ r.score.detail }}">Score <b>{{ r.score.score }}</b> <span class="muted">({{ r.score.detail }})</span></div>{% endif %}{% if r.extras %}<div class="muted small">Also: {% for e in r.extras %}<a href="{{ url_for('log.log_page', run=e.run_id) }}#run-{{ e.run_id }}">{{ e.text }}</a>{% if not loop.last %}; {% endif %}{% endfor %}</div>{% endif %}</td>
             <td class="row-actions nowrap c-actions">
               {% if r.log_id %}<a href="{{ url_for('log.edit', log_id=r.log_id) }}">Edit run</a>{% endif %}
               {% if r.workout_id %}
