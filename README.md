@@ -46,7 +46,7 @@ Run the tests with:
 | Fueling | **Your fueling goal** (grams of carbs per hour, 30 to 100; 60 until you change it) at the top, with a choice of working up to it gradually or using it on every long run; recommended fueling for upcoming long runs built around that goal (the race-day plan and the fueling chart follow it too); any single upcoming run can be given its own amount by hand (it shows on the Plan page and Dashboard too, and **Back to the plan's amount** undoes it); log what you ate and drank and how your stomach felt |
 | Best Times | Race results and PBs (with an optional race temperature). They set your fitness score (VDOT), your paces and your predicted finish. The round **?** next to the fitness score opens **What is VDOT?** |
 | What is VDOT? | (Reached from the **?** links on the Dashboard and Best Times; no tab of its own.) What the fitness score is, the four-step calculation worked through with your own result, how the app picks your score from races and tempo runs, what it is used for, what it can't tell you, and a table of scores against race times |
-| Plan Changes | The plan updates itself (new fitness, missed workouts, a heart-rate rise). Each change is logged here and can be reverted |
+| Plan Changes | The plan updates itself (new fitness, missed workouts, a heart-rate rise, two weeks of weekly scores outside the limits). Each change is logged here and can be reverted |
 | Charts | Weekly mileage, pace trend, predicted time, fueling. Hover or click for details; each chart also has a picture fallback. The pace trend zooms in on where most of your runs are (never slower than 15:30 per mile, with no limit on the fast side, so it stretches up as you get quicker); slow runs far outside your usual pace are left off and listed under the chart with an **Outliers** button, and the goal pace is drawn only when it falls inside the zoomed range |
 | Race Day | Race-morning timeline with clock times and a checklist |
 | Backup | Backup now, download, CSV export, restore, health check |
@@ -85,6 +85,25 @@ Run the tests with:
   latest 20 changes can be reverted. Temperature: runs from 50 F to 75 F are
   never adjusted.
 
+* **Scores.** Every run that counted for a planned run gets a score (100 =
+  exactly what the plan asked for) on the Training Log, Plan, Weekly Review
+  and Dashboard. A run's score is the average of a *distance score* (miles
+  run / miles planned x 100: 2.75 of 2.5 miles is 110) and a *pace score*
+  (100 plus the percent faster than planned: 9:00 against 10:00 is 110).
+  Hot and cold days use the weather-adjusted pace, and tempo and interval
+  days are compared with the planned pace of the whole session (warm-up and
+  cool-down included). A **week's score** is your total running miles over the
+  planned miles, averaged with your average pace over the average planned
+  pace, so an extra run makes up for a missed one. A good week is 75 to 150.
+  If the average of the last two finished weeks is **above 130** and you
+  really were faster than planned, the plan is rebuilt with paces about 3%
+  faster; if it is **below 75** mostly because you ran slower, about 3%
+  slower; if it is below 75 mostly because of missed or short runs, the next
+  7 days are eased (as for missed workouts). High scores from extra miles
+  alone change nothing. It can repeat the next week until the score settles
+  near 100. A new race or tempo result takes over again from your real
+  fitness. Each change is on the Plan Changes page and can be reverted.
+
 ## Backups
 
 A backup is made automatically about once a week while the app is running, in
@@ -107,7 +126,7 @@ only on this Mac. The Mac has to be awake.
 
 * Logic, no web code, all tested: `fitness.py` `run_estimate.py` `results.py`
   `goals.py` `plan_generator.py` `pace_progress.py` `plan_store.py` `planedit.py` `timeoff.py`
-  `runlog.py` `fuellog.py` `fueling.py` `proposals.py` `plan_changes.py` `dashboard.py`
+  `runlog.py` `fuellog.py` `fueling.py` `scoring.py` `score_data.py` `proposals.py` `plan_changes.py` `dashboard.py`
   `charts.py` `chart_spec.py` `weekly_review.py` `vdot_explainer.py` `raceday.py` `reminders.py` `ics.py` `weather_adjust.py`
   `activity_import.py` `strava_sync.py` `backup.py` `config.py` `db.py`
 * Drawing: `chart_draw.py` (matplotlib pictures), `webapp/static/charts.js`
