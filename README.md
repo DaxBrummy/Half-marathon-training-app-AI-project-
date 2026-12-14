@@ -33,6 +33,47 @@ Run the tests with:
 
     python3 -m unittest discover -s tests -t .
 
+## Running your own copy (sharing the app)
+
+This repository holds the app, not anybody's data. `half_marathon.db` and the
+backups are left out of Git (see `.gitignore`), so a fresh copy starts empty
+and keeps its own data. There is no separate "empty" version to make.
+
+1. **Get the code.** On GitHub choose Code, then Download ZIP, and unzip it
+   (or use `git clone`, which makes updates easier).
+2. **Python 3.** Any recent Python 3 should do (it was built with 3.13).
+   Check with `python3 --version`; on Windows install it from python.org and
+   tick "Add Python to PATH".
+3. **Start it.**
+   * Mac: follow "Run it" above (the `chmod` and `xattr` lines, then
+     double-click `start.command`). The first run sets itself up and needs
+     internet.
+   * Windows or Linux: in a terminal in the project folder run
+     `python -m venv venv`, activate it (`venv\Scripts\activate` on Windows,
+     `source venv/bin/activate` on Linux), then `pip install -r requirements.txt`
+     and `python main.py`. `start.command` and `autostart.sh` are Mac-only, and
+     this route has not been tested on Windows.
+4. **First launch.** A new empty `half_marathon.db` is created in the folder
+   and the Dashboard asks for a first goal.
+5. **Strava is optional.** Runs can be added by hand or imported from a Strava,
+   Garmin, Apple Health or CSV file. To connect Strava automatically, register
+   your own Strava API application and paste its Client ID and Secret on the
+   app's Strava page. They are stored only in that person's own database.
+6. **Updates.** `git pull` fetches new versions, and the app upgrades its
+   database by itself on start-up. After downloading a new ZIP instead, copy
+   your `half_marathon.db` into the new folder.
+
+Good to know:
+
+* The file-import page assumes the America/Denver time zone until you change
+  the time zone box on that page.
+* The altitude tip on the Race Day page only appears when the race name
+  contains "Salt Lake".
+* Never send anyone `half_marathon.db` or a backup file: they hold your runs,
+  health data and Strava keys. Share the code link instead.
+* The app only answers on the computer it runs on (127.0.0.1) and has no
+  login.
+
 ## The pages
 
 | Page | What it does |
